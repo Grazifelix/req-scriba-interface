@@ -276,10 +276,12 @@ export const useStories = (projectId: string, pollMs: number | false = false) =>
     refetchInterval: pollMs,
   });
 
+export const getStory = async (storyId: string) => toStory(await apiRequest<StoryOut>(`/historias/${storyId}`));
+
 export const useStory = (storyId: string | null) =>
   useQuery({
     queryKey: storyKey(storyId ?? ''),
-    queryFn: async () => toStory(await apiRequest<StoryOut>(`/historias/${storyId}`)),
+    queryFn: () => getStory(storyId ?? ''),
     enabled: !!storyId,
   });
 

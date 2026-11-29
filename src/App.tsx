@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ScreenType, Project, StagedFile } from './types.ts';
+import { ScreenType, Project, ShowToast, StagedFile, ToastStory } from './types.ts';
 import { errorMessage } from './api/client.ts';
 import { SESSION_EXPIRED_EVENT, Session, getSession, saveSession } from './api/auth.ts';
 import { logout } from './api/account.ts';
@@ -98,13 +98,16 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
   // Global Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastIcon, setToastIcon] = useState<string>('check_circle');
+  const [toastStory, setToastStory] = useState<ToastStory | null>(null);
 
-  const triggerToast = (msg: string, icon = 'check_circle') => {
+  const triggerToast: ShowToast = (msg, icon = 'check_circle', story) => {
     setToastMessage(msg);
     setToastIcon(icon);
+    setToastStory(story ?? null);
+    // Pop-up com link para a US fica mais tempo, para dar tempo de clicar.
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 4000);
+    }, story ? 6000 : 4000);
   };
 
   // Runs a project change and refreshes the list. Returns false after showing the API error.
@@ -285,7 +288,20 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
         </div>
       </footer>
 
-      <Toast message={toastMessage} icon={toastIcon} onClose={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        icon={toastIcon}
+        storyCode={toastStory?.code}
+        onOpen={
+          toastStory && !(currentScreen === 'avaliacao-qualidade' && selectedStoryId === toastStory.id)
+            ? () => {
+                setActiveProjectId(toastStory.projectId);
+                handleOpenStory(toastStory.id);
+              }
+            : undefined
+        }
+        onClose={() => setToastMessage(null)}
+      />
     </div>
   );
 }

@@ -330,3 +330,12 @@ export interface Job {
   /** Histórias gravadas sem critérios porque a etapa de critérios falhou para elas. */
   criteriaFailureCount: number;
 }
+
+/** User Story a que um pop-up se refere: mostra o código e, ao clicar, abre a US. */
+export interface ToastStory {
+  id: string;
+  code: string;
+  projectId: string;
+}
+
+export type ShowToast = (msg: string, icon?: string, story?: ToastStory) => void;

@@ -40,7 +40,7 @@ import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { StoryText } from '../components/StoryText.tsx';
 import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
 import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
-import { HeuristicCategory, HeuristicItem, Project, ScreenType, TestCriterion } from '../types.ts';
+import { HeuristicCategory, HeuristicItem, Project, ScreenType, ShowToast, TestCriterion } from '../types.ts';
 
 const TOTAL_CRITERIA = 13;
 
@@ -77,7 +77,7 @@ interface AvaliacaoQualidadeScreenProps {
   storyId: string;
   onSelectStory: (storyId: string) => void;
   onNavigate: (screen: ScreenType) => void;
-  showToast: (msg: string, icon?: string) => void;
+  showToast: ShowToast;
 }
 
 export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> = ({
@@ -89,6 +89,9 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
 }) => {
   const queryClient = useQueryClient();
   const { data: story, isPending, error } = useStory(storyId);
+  // Todo pop-up desta tela identifica a User Story e leva até ela se o usuário estiver em outra tela.
+  const storyToast = (msg: string, icon?: string) =>
+    showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
   const { data: structuralIssues = [] } = useStructuralValidation(storyId);
   const { data: stories = [] } = useStories(project.id);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
@@ -123,7 +126,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     mutationFn: (_previousScore: number | null) => evaluateStory(storyId),
     onSuccess: async (score, previousScore) => {
       await refreshStory();
-      showToast(
+      storyToast(
         previousScore === null
           ? `Análise concluída: qualidade de ${formatScore(score)}.`
           : `Análise concluída: qualidade de ${formatScore(previousScore)} para ${formatScore(score)}.`,
@@ -132,7 +135,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     },
     onError: async (e) => {
       await refreshStory();
-      showToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error');
+      storyToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error');
     },
   });
   const isAnalyzing = useIsMutating({ mutationKey: evaluationMutationKey(storyId) }) > 0;
@@ -164,10 +167,10 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     try {
       await change();
       await refreshStory();
-      if (successMessage) showToast(successMessage);
+      if (successMessage) storyToast(successMessage);
       return true;
     } catch (e) {
-      showToast(errorMessage(e), 'error');
+      storyToast(errorMessage(e), 'error');
       return false;
     } finally {
       setIsSaving(false);
@@ -199,7 +202,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     });
     if (!applied) return;
     const created = createdCodes.length ? ` Criadas: ${createdCodes.join(', ')}.` : '';
-    showToast(`Sugestão aplicada.${created} Reavaliando os 13 critérios...`, 'sync');
+    storyToast(`Sugestão aplicada.${created} Reavaliando os 13 critérios...`, 'sync');
     evaluation.mutate(story.qualityScore);
   };
 
@@ -207,7 +210,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     if (!rewrite) return;
     dismissRewrite(storyId, rewrite);
     setDismissedRewrites(getDismissedRewrites());
-    showToast('Sugestão rejeitada. A User Story foi mantida.');
+    storyToast('Sugestão rejeitada. A User Story foi mantida.');
   };
 
   // Proposta das novas fontes: aprovar pode pedir confirmação (proposta desatualizada). Só reavalia a qualidade
@@ -221,11 +224,11 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     if (!applied || cancelled) return;
     setSuggestionIndex(0);
     if (updateSuggestion.criteriaReview) {
-      showToast('Novos critérios aplicados. Os anteriores ficam no histórico de versões.', 'checklist');
+      storyToast('Novos critérios aplicados. Os anteriores ficam no histórico de versões.', 'checklist');
     } else if (['confirmacao', 'complementacao', 'contradicao'].includes(updateSuggestion.type)) {
-      showToast('Evidências da nova fonte vinculadas. O texto da User Story não mudou.', 'link');
+      storyToast('Evidências da nova fonte vinculadas. O texto da User Story não mudou.', 'link');
     } else {
-      showToast('Proposta aplicada. Reavaliando os 13 critérios...', 'sync');
+      storyToast('Proposta aplicada. Reavaliando os 13 critérios...', 'sync');
       evaluation.mutate(story.qualityScore);
     }
   };
@@ -274,21 +277,21 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     const replacesValid = !criterionIds && outdatedCount === 0 && story.criteria.length > 0;
     if (replacesValid && !window.confirm('Os critérios atuais serão substituídos pelos gerados pela IA. A versão anterior fica no histórico. Continuar?')) return;
     setIsGeneratingCriteria(true);
-    showToast('Gerando critérios de aceitação a partir das evidências...', 'sync');
+    storyToast('Gerando critérios de aceitação a partir das evidências...', 'sync');
     try {
       const result = await generateCriteria(storyId, criterionIds);
       await refreshStory();
       if (result.proposta_criterios_id) {
-        showToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
+        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
         return;
       }
       const total = result.criterios_aceitacao.length;
-      showToast(
+      storyToast(
         total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
         total > 0 ? 'auto_awesome' : 'info'
       );
     } catch (e) {
-      showToast(errorMessage(e), 'error');
+      storyToast(errorMessage(e), 'error');
     } finally {
       setIsGeneratingCriteria(false);
     }
@@ -297,13 +300,13 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   // Auditoria semântica: avalia se os trechos sustentam cada componente e cada critério; não altera nada.
   const handleAudit = async () => {
     setIsAuditing(true);
-    showToast('Auditando as evidências da User Story...', 'sync');
+    storyToast('Auditando as evidências da User Story...', 'sync');
     try {
       await auditEvidence(storyId);
       await refreshStory();
-      showToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
+      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
     } catch (e) {
-      showToast(errorMessage(e), 'error');
+      storyToast(errorMessage(e), 'error');
     } finally {
       setIsAuditing(false);
     }
