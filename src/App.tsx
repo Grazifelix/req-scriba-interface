@@ -185,7 +185,7 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
               onNavigate={setCurrentScreen}
               onNavigateHome={() => setCurrentScreen('home')}
             />
-            <JobStatusBanner key={activeProject.id} projectId={activeProject.id} onNavigate={setCurrentScreen} />
+            <JobStatusBanner key={activeProject.id} projectId={activeProject.id} onNavigate={setCurrentScreen} showToast={triggerToast} />
           </div>
         )}
 

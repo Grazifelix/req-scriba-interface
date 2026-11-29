@@ -4,6 +4,7 @@ import { latestAnalysisKey } from '../api/analyses.ts';
 import { GENERATION_STAGES, isJobActive, useJobs } from '../api/jobs.ts';
 import { CATEGORY_LABELS } from '../api/suggestions.ts';
 import { PROJECTS_QUERY_KEY } from '../api/projects.ts';
+import { isSourceActive, useAudios, useDocuments } from '../api/sources.ts';
 import { storiesKey, useStories } from '../api/stories.ts';
 import { suggestionsKey } from '../api/suggestions.ts';
 import { Job, ScreenType } from '../types.ts';
@@ -44,10 +45,26 @@ const finishedMessage = (job: Job): string => {
   return `${job.typeLabel} concluída: ${job.resultMessage ?? `${job.createdCount} ${noun} criada(s).`}${failures}${criteria}`;
 };
 
-export const JobStatusBanner: React.FC<{ projectId: string; onNavigate: (screen: ScreenType) => void }> = ({
-  projectId,
-  onNavigate,
-}) => {
+type FinishedSource = { kind: 'áudio' | 'documento'; title: string; failed: boolean; errorMessage: string | null };
+
+const sourcesToast = (sources: FinishedSource[]): { message: string; icon: string } => {
+  const failed = sources.filter((s) => s.failed);
+  if (sources.length === 1) {
+    const [s] = sources;
+    const label = s.kind === 'áudio' ? 'Áudio' : 'Documento';
+    return s.failed
+      ? { message: `Falha ao processar o ${s.kind} "${s.title}": ${s.errorMessage ?? 'erro desconhecido.'}`, icon: 'error' }
+      : { message: `${label} "${s.title}" processado com sucesso.`, icon: s.kind === 'áudio' ? 'mic' : 'description' };
+  }
+  if (failed.length === 0) return { message: `${sources.length} fontes processadas com sucesso.`, icon: 'task_alt' };
+  return { message: `${sources.length - failed.length} fonte(s) processada(s); ${failed.length} falharam. Veja o motivo na lista.`, icon: 'error' };
+};
+
+export const JobStatusBanner: React.FC<{
+  projectId: string;
+  onNavigate: (screen: ScreenType) => void;
+  showToast: (msg: string, icon?: string) => void;
+}> = ({ projectId, onNavigate, showToast }) => {
   const queryClient = useQueryClient();
   const { data: jobs = [] } = useJobs(projectId);
   const { data: stories = [] } = useStories(projectId);
@@ -55,7 +72,31 @@ export const JobStatusBanner: React.FC<{ projectId: string; onNavigate: (screen:
   const [finished, setFinished] = useState<Job | null>(null);
   const [storiesToEvaluate, setStoriesToEvaluate] = useState<number[]>([]);
   const [analysisToReview, setAnalysisToReview] = useState<Job | null>(null);
+  const { data: audios = [] } = useAudios(projectId);
+  const { data: documents = [] } = useDocuments(projectId);
   const active = jobs.find(isJobActive);
+  const processingAudios = audios.filter((a) => isSourceActive(a.status)).length;
+  const processingDocuments = documents.filter((d) => isSourceActive(d.status)).length;
+  const followedSources = useRef(new Set<string>());
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+
+  // Avisa com um pop-up quando uma fonte vista em processamento termina (ou falha).
+  useEffect(() => {
+    const done: FinishedSource[] = [];
+    const track = (key: string, kind: FinishedSource['kind'], s: (typeof audios)[number] | (typeof documents)[number]) => {
+      if (isSourceActive(s.status)) followedSources.current.add(key);
+      else if (followedSources.current.delete(key)) {
+        done.push({ kind, title: s.title, failed: s.status === 'erro', errorMessage: s.errorMessage });
+      }
+    };
+    audios.forEach((a) => track(`audio:${a.id}`, 'áudio', a));
+    documents.forEach((d) => track(`documento:${d.id}`, 'documento', d));
+    if (done.length > 0) {
+      const { message, icon } = sourcesToast(done);
+      showToastRef.current(message, icon);
+    }
+  }, [audios, documents]);
 
   // Só anuncia o fim dos jobs vistos em andamento, para não reexibir resultados antigos.
   useEffect(() => {
@@ -103,6 +144,7 @@ export const JobStatusBanner: React.FC<{ projectId: string; onNavigate: (screen:
 
   return (
     <>
+      <SourcesLine audios={processingAudios} documents={processingDocuments} />
       <StatusLine active={active} finished={finished} onDismiss={() => setFinished(null)} />
       {prompt}
       {review}
@@ -116,6 +158,23 @@ const currentStage = (job: Job): string | null => {
   if (!stage || job.type !== 'geracao_historias') return null;
   const total = Object.keys(GENERATION_STAGES).length;
   return `Etapa ${job.stages.length} de ${total}: ${stage.label}.`;
+};
+
+// "Processando 1 áudio e 2 documentos" enquanto houver fontes em transcrição/extração.
+const SourcesLine: React.FC<{ audios: number; documents: number }> = ({ audios, documents }) => {
+  if (audios === 0 && documents === 0) return null;
+  const parts = [
+    audios > 0 && `${audios} ${audios === 1 ? 'áudio' : 'áudios'}`,
+    documents > 0 && `${documents} ${documents === 1 ? 'documento' : 'documentos'}`,
+  ].filter(Boolean);
+  return (
+    <div role="status" aria-live="polite" className="w-full bg-primary-fixed/30 border-b border-primary/20 px-4 py-2 text-xs font-medium text-on-surface flex items-center justify-center gap-2 text-center">
+      <span className="inline-block w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+      <span>
+        Processando {parts.join(' e ')}. A IA local pode levar alguns minutos; você pode continuar navegando.
+      </span>
+    </div>
+  );
 };
 
 const StatusLine: React.FC<{ active?: Job; finished: Job | null; onDismiss: () => void }> = ({ active, finished, onDismiss }) => {
