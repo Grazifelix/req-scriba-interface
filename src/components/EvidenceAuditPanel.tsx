@@ -203,7 +203,7 @@ export const EvidenceAuditPanel: React.FC<EvidenceAuditPanelProps> = ({ audit, i
             )}
           </div>
 
-          {issues.length > 0 && (
+          {issues.length > 0 && audit && (
             <div className="p-3 bg-[#fffbeb] border border-[#fcd34d] rounded-lg flex items-start gap-2">
               <span className="material-symbols-outlined text-[18px] text-[#d97706]">info</span>
               <div className="flex flex-col gap-0.5">

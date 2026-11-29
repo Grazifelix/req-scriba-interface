@@ -317,7 +317,7 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
 
       <div role="status" aria-live="polite" className="sr-only">{generating ? 'Gerando critérios.' : ''}</div>
 
-      {gaps.length > 0 && (
+      {gaps.length > 0 && criteria.length > 0 && (
         <div data-testid="criteria-gaps" className="p-3 bg-[#fffbeb] border border-[#fcd34d] rounded-lg flex items-start gap-2">
           <span className="material-symbols-outlined text-[18px] text-[#d97706]">info</span>
           <div className="flex flex-col gap-0.5">
