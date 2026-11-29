@@ -1,6 +1,10 @@
 import React from 'react';
 import { StoryText } from './StoryText.tsx';
 
+// Início de outra história: "H2:" ou, após ";", "." ou quebra de linha, um novo "Como <perfil>, quero" (igual à API).
+const SPLIT_MARKER =
+  /\bH\d+\s*:\s*|(?:(?<=[;.])\s+|\s*\n\s*)(?=como\s[^,;.]+,\s*(?:eu\s+)?(?:quero|gostaria|preciso|desejo)\b)/i;
+
 interface SuggestionPanelProps {
   currentLabel?: string;
   currentText: string;
@@ -9,6 +13,7 @@ interface SuggestionPanelProps {
   changedFields?: string[];
   busy: boolean;
   position?: { index: number; total: number; onPrevious: () => void; onNext: () => void };
+  applyLabel?: string;
   onApply: () => void;
   onReject: () => void;
 }
@@ -21,10 +26,16 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
   changedFields = [],
   busy,
   position,
+  applyLabel = 'Aplicar Sugestão',
   onApply,
   onReject,
 }) => {
   const hasSuggestion = suggestionText !== null;
+  // Reescrita da avaliação que divide a história: "H1: Como …; H2: Como …".
+  const splitParts = (suggestionText ?? '')
+    .split(SPLIT_MARKER)
+    .map((part) => part.trim().replace(/;$/, '').trim())
+    .filter(Boolean);
 
   return (
     <section className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
@@ -80,7 +91,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
             className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">check</span>
-            <span>Aplicar Sugestão</span>
+            <span>{applyLabel}</span>
           </button>
         </div>
       </div>
@@ -108,8 +119,24 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
             Sugestão Otimizada (Recomendada)
           </span>
           <div className="text-xs text-on-surface leading-relaxed pt-1 bg-white p-3 rounded-lg border border-primary/20">
-            {hasSuggestion ? <StoryText text={suggestionText} /> : 'Nenhuma sugestão pendente para esta User Story.'}
+            {hasSuggestion ? (
+              splitParts.length > 1 ? (
+                <ol className="flex flex-col gap-1.5 list-decimal pl-4">
+                  {splitParts.map((part, i) => <li key={i}><StoryText text={part} /></li>)}
+                </ol>
+              ) : (
+                <StoryText text={suggestionText} />
+              )
+            ) : (
+              'Nenhuma sugestão pendente para esta User Story.'
+            )}
           </div>
+          {splitParts.length > 1 && (
+            <span className="text-xs text-tertiary flex items-start gap-1 pt-1 font-medium">
+              <span className="material-symbols-outlined text-[15px]">call_split</span>
+              <span>Ao aplicar, a 1ª substitui esta User Story e as outras {splitParts.length - 1} viram novas User Stories, cada uma com critérios de aceite próprios.</span>
+            </span>
+          )}
           {hasSuggestion && changedFields.length > 0 && (
             <span className="text-xs text-tertiary flex items-start gap-1 pt-1 font-medium">
               <span className="material-symbols-outlined text-[15px]">edit_note</span>

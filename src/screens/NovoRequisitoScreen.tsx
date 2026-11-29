@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
 import { PROJECTS_QUERY_KEY } from '../api/projects.ts';
-import { evaluateStory, storiesKey } from '../api/stories.ts';
+import { evaluateStory, getStory, storiesKey, storyKey } from '../api/stories.ts';
 import { approveSuggestion, rejectSuggestion, suggestionsKey, useSuggestion } from '../api/suggestions.ts';
+import { ImpactProposalPanel } from '../components/ImpactProposalPanel.tsx';
+import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { StoryText } from '../components/StoryText.tsx';
-import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
-import { Project, ScreenType } from '../types.ts';
+import { Project, ScreenType, ShowToast } from '../types.ts';
 
 interface NovoRequisitoScreenProps {
   project: Project;
   suggestionId: string;
   onOpenStory: (storyId: string) => void;
   onNavigate: (screen: ScreenType) => void;
-  showToast: (msg: string, icon?: string) => void;
+  showToast: ShowToast;
 }
 
 // Sugestão de novo requisito: ainda não há User Story, então aplicar cria a história.
@@ -38,17 +39,26 @@ export const NovoRequisitoScreen: React.FC<NovoRequisitoScreenProps> = ({
   const handleApply = async () => {
     setIsBusy(true);
     try {
-      const storyId = await approveSuggestion(suggestionId);
+      const { cancelled, createdStoryId: storyId } = await approveSuggestion(suggestionId);
+      if (cancelled) {
+        setIsBusy(false);
+        return;
+      }
       await refresh();
       if (!storyId) {
         onNavigate('visao-geral');
         return;
       }
-      showToast('User Story criada. Avaliando os 13 critérios...', 'sync');
+      // O código da nova US identifica os pop-ups; também deixa a história no cache para a tela que abre a seguir.
+      const created = await queryClient
+        .fetchQuery({ queryKey: storyKey(storyId), queryFn: () => getStory(storyId) })
+        .catch(() => null);
+      const target = created ? { id: storyId, code: created.code, projectId: project.id } : undefined;
+      showToast('User Story criada. Avaliando os 13 critérios...', 'sync', target);
       onOpenStory(storyId);
       evaluateStory(storyId)
-        .then(() => showToast('Avaliação da nova User Story concluída.', 'verified'))
-        .catch((e) => showToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error'))
+        .then(() => showToast('Avaliação da nova User Story concluída.', 'verified', target))
+        .catch((e) => showToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error', target))
         .finally(() => {
           refresh();
           queryClient.invalidateQueries({ queryKey: ['historia', storyId] });
@@ -89,14 +99,13 @@ export const NovoRequisitoScreen: React.FC<NovoRequisitoScreenProps> = ({
         <h1 className="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">{suggestion.proposedTitle}</h1>
       </div>
 
-      <SuggestionPanel
-        currentLabel="Versão Atual"
-        currentText="Nenhuma: este possível novo requisito ainda não existe no backlog."
-        suggestionText={suggestion.proposedText}
-        notice={`${suggestion.typeLabel}: ${suggestion.justification}`}
+      <ImpactProposalPanel
+        suggestion={suggestion}
+        currentText={null}
         busy={isBusy}
-        onApply={handleApply}
+        onApprove={handleApply}
         onReject={handleReject}
+        showExcerpts={false}
       />
 
       {suggestion.proposedCriteria.length > 0 && (
@@ -111,6 +120,14 @@ export const NovoRequisitoScreen: React.FC<NovoRequisitoScreenProps> = ({
           </ul>
         </section>
       )}
+
+      <SourceEvidenceList
+        audioEvidence={suggestion.audioEvidence}
+        documentEvidence={suggestion.documentEvidence}
+        onOpenSources={() => onNavigate('projeto-fontes')}
+        subtitle="Trechos das novas fontes em que a IA se baseou para esta sugestão"
+        emptyText="A IA não vinculou trechos das fontes a esta sugestão."
+      />
     </div>
   );
 };

@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
-import { formatScore, useStories } from '../api/stories.ts';
+import { isJobActive, startEvidenceAudit, startQualityEvaluation, useEvaluatingStoryIds, useJobs } from '../api/jobs.ts';
+import { formatScore, getDismissedRewrites, pendingRewrite, useStories } from '../api/stories.ts';
 import { usePendingSuggestions } from '../api/suggestions.ts';
 import { StoryText } from '../components/StoryText.tsx';
-import { Project, ScreenType, StoryStatus } from '../types.ts';
+import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
+import { Job, Project, ScreenType, StoryStatus, StorySummary } from '../types.ts';
 
 interface VisaoGeralScreenProps {
   project: Project;
   onSelectStory: (storyId: string) => void;
   onOpenRequirement: (suggestionId: string) => void;
   onNavigate: (screen: ScreenType) => void;
+  showToast: (msg: string, icon?: string) => void;
 }
 
 const STATUS_FILTERS: Array<{ status: StoryStatus; icon: string }> = [
@@ -38,18 +42,51 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
   onSelectStory,
   onOpenRequirement,
   onNavigate,
+  showToast,
 }) => {
+  const queryClient = useQueryClient();
+  const { data: jobs = [] } = useJobs(project.id);
+  const [startingBatch, setStartingBatch] = useState<'analise' | 'auditoria' | null>(null);
   const [activeFilter, setActiveFilter] = useState<'todos' | StoryStatus>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const { data: stories = [], isPending, error } = useStories(project.id);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
+  const evaluatingIds = useEvaluatingStoryIds(project.id);
   const newRequirements = suggestions.filter((s) => s.storyId === null);
+  const suggestionCountByStory = suggestions.reduce<Record<string, number>>((acc, s) => {
+    if (s.storyId !== null) acc[s.storyId] = (acc[s.storyId] ?? 0) + 1;
+    return acc;
+  }, {});
+  // Recomendações aguardando avaliação: sugestões de atualização pendentes + a "Sugestão Otimizada" da avaliação.
+  const dismissedRewrites = getDismissedRewrites();
+  const recommendationCount = (story: StorySummary) =>
+    (suggestionCountByStory[story.id] ?? 0) + (pendingRewrite(story, dismissedRewrites) ? 1 : 0);
 
   const countByStatus = (status: StoryStatus) => stories.filter((s) => s.status === status).length;
   const totalCount = stories.length;
   const approvedCount = countByStatus('Aprovada');
   const pendingCount = countByStatus('Em revisão') + countByStatus('Falta Informação');
   const hasSources = project.audiosCount + project.docsCount > 0;
+
+  // A API não impede dois lotes ao mesmo tempo: enquanto um lote (análise ou auditoria) roda, os dois botões
+  // ficam bloqueados, para não disputarem o LLM local. Ambos tratam as histórias ativas, exceto as desaprovadas.
+  const activeCount = totalCount - countByStatus('Desaprovada');
+  const hasActiveJob = (type: Job['type']) => jobs.some((j) => j.type === type && isJobActive(j));
+  const isAnalyzing = startingBatch === 'analise' || hasActiveJob('avaliacao_qualidade');
+  const isAuditing = startingBatch === 'auditoria' || hasActiveJob('auditoria_evidencias');
+  const batchDisabled = isAnalyzing || isAuditing || activeCount === 0;
+  const runBatch = async (kind: 'analise' | 'auditoria', start: () => Promise<void>) => {
+    setStartingBatch(kind);
+    try {
+      await start();
+    } catch (e) {
+      showToast(errorMessage(e), 'error');
+    } finally {
+      setStartingBatch(null);
+    }
+  };
+  const handleAnalyzeAll = () => runBatch('analise', () => startQualityEvaluation(queryClient, project.id, []));
+  const handleAuditAll = () => runBatch('auditoria', () => startEvidenceAudit(queryClient, project.id));
 
   const search = searchQuery.toLowerCase();
   const filteredStories = stories.filter((s) => {
@@ -113,6 +150,41 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
       </section>
 
       <section className="flex flex-col gap-4 w-full">
+        {/* Ações em lote sobre o backlog: avaliação QUS e auditoria das evidências, como jobs em segundo plano. */}
+        <div className="bg-white rounded-xl p-4 shadow-xs border border-surface-container flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]">rule_settings</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-on-surface">Ações da Tarefa</span>
+              <span className="text-xs text-on-surface-variant">Analise a qualidade ou audite as evidências de todas as User Stories do backlog</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleAnalyzeAll}
+              disabled={batchDisabled}
+              title={activeCount > 0 ? `Avalia a qualidade QUS de ${activeCount} User Story(ies); roda em segundo plano` : 'Nenhuma User Story para analisar'}
+              className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <span className={`material-symbols-outlined text-[18px] ${isAnalyzing ? 'animate-spin' : ''}`}>{isAnalyzing ? 'progress_activity' : 'auto_awesome'}</span>
+              <span>{isAnalyzing ? 'Analisando...' : 'Analisar todas'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAuditAll}
+              disabled={batchDisabled}
+              title={activeCount > 0 ? `Audita as evidências de ${activeCount} User Story(ies); roda em segundo plano` : 'Nenhuma User Story para auditar'}
+              className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <span className={`material-symbols-outlined text-[18px] ${isAuditing ? 'animate-spin' : ''}`}>{isAuditing ? 'progress_activity' : 'policy'}</span>
+              <span>{isAuditing ? 'Auditando...' : 'Auditar todas'}</span>
+            </button>
+          </div>
+        </div>
+
         <div className="p-5 rounded-xl bg-white border border-outline-variant/30 shadow-xs flex flex-col gap-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-outline-variant/20">
             <div className="flex items-center gap-3">
@@ -175,6 +247,12 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
                     <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
                     Sugestão da IA
                   </span>
+                  {requirement.temporaryId && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface text-[11px] font-mono font-semibold">{requirement.temporaryId}</span>
+                  )}
+                  {requirement.possibleDuplicates.length > 0 && (
+                    <span className="ml-1.5 text-[11px] text-[#92400e]" title="Confira antes de aprovar">possível duplicidade com {requirement.possibleDuplicates.map((d) => d.code).join(', ')}</span>
+                  )}
                   <h4 className="text-sm font-bold text-on-surface truncate mt-1.5">{requirement.proposedTitle}</h4>
                   <p className="text-xs text-on-surface-variant truncate mt-0.5"><StoryText text={requirement.proposedText} /></p>
                 </div>
@@ -205,10 +283,13 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border ${STATUS_BADGES[story.status].className}`}>
-                    <span className="material-symbols-outlined text-[14px]">{STATUS_BADGES[story.status].icon}</span>
-                    {story.status}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <SuggestionIndicator count={recommendationCount(story)} loading={evaluatingIds.has(story.id)} />
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border ${STATUS_BADGES[story.status].className}`}>
+                      <span className="material-symbols-outlined text-[14px]">{STATUS_BADGES[story.status].icon}</span>
+                      {story.status}
+                    </span>
+                  </div>
                   <button
                     onClick={() => onSelectStory(story.id)}
                     className="h-8 px-4 rounded-lg bg-surface-container hover:bg-primary hover:text-white text-on-surface text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
@@ -245,10 +326,6 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
 
           <div className="flex items-center justify-between pt-2 text-on-surface-variant text-xs border-t border-outline-variant/20">
             <span>Mostrando {filteredStories.length} de {totalCount} User Stories</span>
-            <button onClick={() => onNavigate('follow-up')} className="text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
-              <span className="material-symbols-outlined text-[16px]">help_outline</span>
-              <span>Ver Perguntas de Follow-up ({stories.filter((s) => s.hasMissingInfo).length} histórias com lacunas)</span>
-            </button>
           </div>
         </div>
       </section>

@@ -1,20 +1,29 @@
 import React, { useState } from 'react';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
+import { useEvaluatingStoryIds } from '../api/jobs.ts';
 import { PROJECTS_QUERY_KEY } from '../api/projects.ts';
-import { generateQuestions, questionsKey } from '../api/questions.ts';
 import {
+  applyRewrite,
   approveStory,
+  auditEvidence,
+  confirmCriterion,
   criteriaPayload,
+  dismissRewrite,
   evaluateStory,
   evaluationMutationKey,
   formatScore,
+  generateCriteria,
+  getDismissedRewrites,
+  pendingRewrite,
   rejectStory,
   storiesKey,
   storyKey,
+  structuralValidationKey,
   updateStory,
   useStories,
   useStory,
+  useStructuralValidation,
 } from '../api/stories.ts';
 import {
   approveSuggestion,
@@ -23,29 +32,17 @@ import {
   usePendingSuggestions,
   useSuggestion,
 } from '../api/suggestions.ts';
+import { AcceptanceCriteriaCard } from '../components/AcceptanceCriteriaCard.tsx';
+import { EvidenceAuditPanel } from '../components/EvidenceAuditPanel.tsx';
+import { ImpactProposalPanel } from '../components/ImpactProposalPanel.tsx';
+import { VersionComparisonPanel } from '../components/VersionComparisonPanel.tsx';
+import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { StoryText } from '../components/StoryText.tsx';
 import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
-import { HeuristicCategory, HeuristicItem, Project, ScreenType, TestCriterion } from '../types.ts';
+import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
+import { HeuristicCategory, HeuristicItem, Project, ScreenType, ShowToast, TestCriterion } from '../types.ts';
 
 const TOTAL_CRITERIA = 13;
-const DISMISSED_REWRITES_KEY = 'reqscriba.reescritas_rejeitadas';
-
-// A API não tem como rejeitar a reescrita da avaliação; a decisão fica guardada neste navegador.
-const getDismissedRewrites = (): Record<string, string> => {
-  try {
-    return JSON.parse(localStorage.getItem(DISMISSED_REWRITES_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-};
-
-const dismissRewrite = (storyId: string, text: string): void => {
-  try {
-    localStorage.setItem(DISMISSED_REWRITES_KEY, JSON.stringify({ ...getDismissedRewrites(), [storyId]: text }));
-  } catch {
-    // Sem armazenamento local, a decisão vale apenas nesta sessão.
-  }
-};
 
 const HEURISTIC_COLUMNS: Array<{ category: HeuristicCategory; icon: string; color: string }> = [
   { category: '1. Estrutura do Texto', icon: 'spellcheck', color: 'text-primary' },
@@ -80,7 +77,7 @@ interface AvaliacaoQualidadeScreenProps {
   storyId: string;
   onSelectStory: (storyId: string) => void;
   onNavigate: (screen: ScreenType) => void;
-  showToast: (msg: string, icon?: string) => void;
+  showToast: ShowToast;
 }
 
 export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> = ({
@@ -92,8 +89,13 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
 }) => {
   const queryClient = useQueryClient();
   const { data: story, isPending, error } = useStory(storyId);
+  // Todo pop-up desta tela identifica a User Story e leva até ela se o usuário estiver em outra tela.
+  const storyToast = (msg: string, icon?: string) =>
+    showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
+  const { data: structuralIssues = [] } = useStructuralValidation(storyId);
   const { data: stories = [] } = useStories(project.id);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
+  const evaluatingIds = useEvaluatingStoryIds(project.id);
 
   const [isEditing, setIsEditing] = useState(false);
   const [comoInput, setComoInput] = useState('');
@@ -103,13 +105,16 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const [newRuleTitle, setNewRuleTitle] = useState('');
   const [newRuleCriterion, setNewRuleCriterion] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isGeneratingQuestions, setIsGeneratingQuestions] = useState(false);
+  const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
+  const [isAuditing, setIsAuditing] = useState(false);
+  const [comparedVersion, setComparedVersion] = useState<number | null>(null);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
   const [dismissedRewrites, setDismissedRewrites] = useState(getDismissedRewrites);
 
   const refreshStory = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: storyKey(storyId) }),
+      queryClient.invalidateQueries({ queryKey: structuralValidationKey(storyId) }),
       queryClient.invalidateQueries({ queryKey: storiesKey(project.id) }),
       queryClient.invalidateQueries({ queryKey: suggestionsKey(project.id) }),
       queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
@@ -121,7 +126,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     mutationFn: (_previousScore: number | null) => evaluateStory(storyId),
     onSuccess: async (score, previousScore) => {
       await refreshStory();
-      showToast(
+      storyToast(
         previousScore === null
           ? `Análise concluída: qualidade de ${formatScore(score)}.`
           : `Análise concluída: qualidade de ${formatScore(previousScore)} para ${formatScore(score)}.`,
@@ -130,7 +135,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     },
     onError: async (e) => {
       await refreshStory();
-      showToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error');
+      storyToast(`A análise falhou: ${errorMessage(e)} Tente de novo em "Analisar a qualidade".`, 'error');
     },
   });
   const isAnalyzing = useIsMutating({ mutationKey: evaluationMutationKey(storyId) }) > 0;
@@ -148,22 +153,24 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   }
 
   // Reescrita da avaliação: só aparece sem sugestão de atualização pendente e se ainda mudar o texto.
-  const rewrite =
-    !updateSuggestion && story.qualityRewrite && story.qualityRewrite !== story.summary && dismissedRewrites[storyId] !== story.qualityRewrite
-      ? story.qualityRewrite
-      : null;
+  const pendingStoryRewrite = pendingRewrite(story, dismissedRewrites);
+  // A reescrita da avaliação fica na "Sugestão de Melhoria de Texto"; as propostas das novas fontes, no componente próprio.
+  const rewrite = pendingStoryRewrite;
+  const recommendationCount = storySuggestions.length + (pendingStoryRewrite ? 1 : 0);
 
-  const isBusy = isSaving || isAnalyzing;
+  const isBusy = isSaving || isAnalyzing || isGeneratingCriteria || isAuditing;
+  const isApproved = story.status === 'Aprovada';
+  const outdatedCount = story.criteria.filter((c) => c.outdated).length;
 
   const runChange = async (change: () => Promise<unknown>, successMessage?: string): Promise<boolean> => {
     setIsSaving(true);
     try {
       await change();
       await refreshStory();
-      if (successMessage) showToast(successMessage);
+      if (successMessage) storyToast(successMessage);
       return true;
     } catch (e) {
-      showToast(errorMessage(e), 'error');
+      storyToast(errorMessage(e), 'error');
       return false;
     } finally {
       setIsSaving(false);
@@ -185,31 +192,68 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   };
 
   // Aplicar: a sugestão vira a versão atual e os 13 critérios são reavaliados. Nunca aprova a história.
-  const handleApplySuggestion = async () => {
-    const applied = await runChange(() =>
-      updateSuggestion ? approveSuggestion(updateSuggestion.id) : updateStory(storyId, { historia: rewrite ?? '' })
-    );
+  // Reescrita que divide a história: a primeira parte fica nesta User Story e as demais viram novas.
+  // Reescrita da avaliação QUS ("Sugestão de Melhoria de Texto"): a sugestão vira a versão atual e os 13 critérios
+  // são reavaliados. Reescrita que divide a história: a 1ª parte fica nesta User Story e as demais viram novas.
+  const handleApplyRewrite = async () => {
+    let createdCodes: string[] = [];
+    const applied = await runChange(async () => {
+      createdCodes = await applyRewrite(storyId, rewrite ?? '');
+    });
     if (!applied) return;
-    setSuggestionIndex(0);
-    showToast('Sugestão aplicada. Reavaliando os 13 critérios...', 'sync');
+    const created = createdCodes.length ? ` Criadas: ${createdCodes.join(', ')}.` : '';
+    storyToast(`Sugestão aplicada.${created} Reavaliando os 13 critérios...`, 'sync');
     evaluation.mutate(story.qualityScore);
   };
 
-  const handleRejectSuggestion = async () => {
-    if (updateSuggestion) {
-      await runChange(() => rejectSuggestion(updateSuggestion.id), 'Sugestão rejeitada. A User Story foi mantida.');
-      setSuggestionIndex(0);
-    } else if (rewrite) {
-      dismissRewrite(storyId, rewrite);
-      setDismissedRewrites(getDismissedRewrites());
-      showToast('Sugestão rejeitada. A User Story foi mantida.');
+  const handleRejectRewrite = () => {
+    if (!rewrite) return;
+    dismissRewrite(storyId, rewrite);
+    setDismissedRewrites(getDismissedRewrites());
+    storyToast('Sugestão rejeitada. A User Story foi mantida.');
+  };
+
+  // Proposta das novas fontes: aprovar pode pedir confirmação (proposta desatualizada). Só reavalia a qualidade
+  // quando o texto da User Story muda.
+  const handleApproveProposal = async () => {
+    if (!updateSuggestion) return;
+    let cancelled = false;
+    const applied = await runChange(async () => {
+      cancelled = (await approveSuggestion(updateSuggestion.id)).cancelled;
+    });
+    if (!applied || cancelled) return;
+    setSuggestionIndex(0);
+    if (updateSuggestion.criteriaReview) {
+      storyToast('Novos critérios aplicados. Os anteriores ficam no histórico de versões.', 'checklist');
+    } else if (['confirmacao', 'complementacao', 'contradicao'].includes(updateSuggestion.type)) {
+      storyToast('Evidências da nova fonte vinculadas. O texto da User Story não mudou.', 'link');
+    } else {
+      storyToast('Proposta aplicada. Reavaliando os 13 critérios...', 'sync');
+      evaluation.mutate(story.qualityScore);
     }
+  };
+
+  const handleRejectProposal = async () => {
+    if (!updateSuggestion) return;
+    await runChange(() => rejectSuggestion(updateSuggestion.id), 'Proposta rejeitada. A User Story foi mantida.');
+    setSuggestionIndex(0);
   };
 
   const handleAddRule = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!newRuleCriterion.trim()) return;
-    const newRule: TestCriterion = { id: '', title: newRuleTitle.trim(), criterion: newRuleCriterion.trim() };
+    const newRule: TestCriterion = {
+      id: '',
+      title: newRuleTitle.trim(),
+      criterion: newRuleCriterion.trim(),
+      sources: [],
+      warnings: [],
+      aiGenerated: false,
+      outdated: false,
+      outdatedReason: null,
+      storyVersion: null,
+      validatedVersion: null,
+    };
     const saved = await runChange(
       () => updateStory(storyId, { criterios_aceitacao: criteriaPayload([...story.criteria, newRule]) }),
       'Novo critério de aceite adicionado!'
@@ -227,23 +271,52 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
       'Critério removido.'
     );
 
-  const handleGenerateQuestions = async () => {
-    setIsGeneratingQuestions(true);
-    showToast('Gerando perguntas a partir dos defeitos encontrados...', 'sync');
+  // Critérios gerados pela IA a partir das evidências: os desatualizados (ou os escolhidos) são substituídos e os
+  // válidos mantidos; o que sai fica preservado no histórico. User Story aprovada: vira proposta para revisão.
+  const handleGenerateCriteria = async (criterionIds?: number[]) => {
+    const replacesValid = !criterionIds && outdatedCount === 0 && story.criteria.length > 0;
+    if (replacesValid && !window.confirm('Os critérios atuais serão substituídos pelos gerados pela IA. A versão anterior fica no histórico. Continuar?')) return;
+    setIsGeneratingCriteria(true);
+    storyToast('Gerando critérios de aceitação a partir das evidências...', 'sync');
     try {
-      const { total, limitations } = await generateQuestions(storyId);
-      await queryClient.invalidateQueries({ queryKey: questionsKey(project.id) });
-      showToast(total > 0 ? `${total} pergunta(s) criada(s) em Follow-up.` : limitations[0] ?? 'Nenhuma pergunta foi gerada.', total > 0 ? 'auto_awesome' : 'info');
+      const result = await generateCriteria(storyId, criterionIds);
+      await refreshStory();
+      if (result.proposta_criterios_id) {
+        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
+        return;
+      }
+      const total = result.criterios_aceitacao.length;
+      storyToast(
+        total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
+        total > 0 ? 'auto_awesome' : 'info'
+      );
     } catch (e) {
-      showToast(errorMessage(e), 'error');
+      storyToast(errorMessage(e), 'error');
     } finally {
-      setIsGeneratingQuestions(false);
+      setIsGeneratingCriteria(false);
     }
   };
 
+  // Auditoria semântica: avalia se os trechos sustentam cada componente e cada critério; não altera nada.
+  const handleAudit = async () => {
+    setIsAuditing(true);
+    storyToast('Auditando as evidências da User Story...', 'sync');
+    try {
+      await auditEvidence(storyId);
+      await refreshStory();
+      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
+    } catch (e) {
+      storyToast(errorMessage(e), 'error');
+    } finally {
+      setIsAuditing(false);
+    }
+  };
+
+  const handleConfirmCriterion = (criterionId: number) =>
+    runChange(() => confirmCriterion(storyId, criterionId), 'Critério confirmado para a versão atual.');
+
   const metCount = story.heuristics.filter((h) => h.status === 'Atendido').length;
   const attentionCount = story.heuristics.length - metCount;
-  const sourceCount = story.audioEvidence.length + story.documentEvidence.length;
   const attentionMessages = [...story.missingInfo, ...story.unsupportedClaims.map((c) => `Afirmação sem evidência: ${c}`)];
 
   return (
@@ -276,6 +349,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                   <option key={s.id} value={s.id}>{s.code} - {s.title}</option>
                 ))}
               </select>
+              <SuggestionIndicator count={recommendationCount} loading={evaluatingIds.has(storyId)} />
               <span data-testid="story-status" className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
                 story.status === 'Aprovada' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : story.status === 'Desaprovada' ? 'bg-error-container text-on-error-container' : 'bg-primary-fixed text-on-primary-fixed'
               }`}>
@@ -390,9 +464,9 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
               <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
               <span>{isAnalyzing ? 'Analisando...' : 'Analisar a qualidade'}</span>
             </button>
-            <button onClick={handleGenerateQuestions} disabled={isBusy || isGeneratingQuestions} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">quiz</span>
-              <span>{isGeneratingQuestions ? 'Gerando...' : 'Gerar Perguntas'}</span>
+            <button onClick={handleAudit} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+              <span className={`material-symbols-outlined text-[18px] ${isAuditing ? 'animate-spin' : ''}`}>{isAuditing ? 'progress_activity' : 'policy'}</span>
+              <span>{isAuditing ? 'Auditando...' : 'Auditar'}</span>
             </button>
             <button onClick={() => runChange(() => rejectStory(storyId), 'User Story desaprovada.')} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-error text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">thumb_down</span>
@@ -405,56 +479,49 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
           </div>
         </div>
 
-        <section className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-surface-container">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">checklist</span>
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-on-surface">Critérios de Teste (Regras Simples)</h2>
-                <p className="text-xs text-on-surface-variant">Critérios objetivos para verificar a entrega</p>
-              </div>
-            </div>
-            <button onClick={() => setNewRuleModalOpen(true)} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">add</span>
-              <span>Adicionar Regra</span>
-            </button>
-          </div>
+        <EvidenceAuditPanel
+          audit={story.evidenceAudit}
+          issues={structuralIssues}
+          texts={{ perfil: story.actor, funcionalidade: story.action, beneficio: story.benefit }}
+          auditing={isAuditing}
+        />
 
-          <div className="flex flex-col gap-3">
-            {story.criteria.length === 0 && <p className="text-xs text-on-surface-variant text-center py-3">Nenhum critério definido.</p>}
-            {story.criteria.map((criterion, idx) => (
-              <div key={criterion.id} data-testid="criterion" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex items-center justify-between gap-4 group">
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">{idx + 1}</span>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-bold text-on-surface">{criterion.title}</span>
-                    <p className="text-xs text-on-surface leading-relaxed mt-0.5 whitespace-pre-line">{criterion.criterion}</p>
-                  </div>
-                </div>
-                <button onClick={() => handleDeleteRule(criterion.id)} disabled={isBusy} title="Excluir regra" type="button" className="text-outline hover:text-error p-1 rounded transition-colors shrink-0 cursor-pointer">
-                  <span className="material-symbols-outlined text-[18px]">delete_outline</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+        <AcceptanceCriteriaCard
+          criteria={story.criteria}
+          gaps={story.criteriaGaps}
+          audits={story.evidenceAudit?.criteria}
+          busy={isBusy}
+          generating={isGeneratingCriteria}
+          approved={isApproved}
+          onGenerate={handleGenerateCriteria}
+          onAdd={() => setNewRuleModalOpen(true)}
+          onDelete={handleDeleteRule}
+          onConfirm={handleConfirmCriterion}
+        />
+
+        {updateSuggestion && (
+          <ImpactProposalPanel
+            suggestion={suggestionDetail ?? updateSuggestion}
+            currentText={story.summary}
+            busy={isBusy}
+            position={{
+              index,
+              total: storySuggestions.length,
+              onPrevious: () => setSuggestionIndex(index - 1),
+              onNext: () => setSuggestionIndex(index + 1),
+            }}
+            onApprove={handleApproveProposal}
+            onReject={handleRejectProposal}
+          />
+        )}
 
         <SuggestionPanel
           currentText={story.summary}
-          suggestionText={updateSuggestion ? updateSuggestion.proposedText : rewrite}
-          notice={updateSuggestion ? `${updateSuggestion.typeLabel}: ${updateSuggestion.justification}` : 'Reescrita sugerida pela avaliação de qualidade.'}
-          changedFields={suggestionDetail?.changedFields}
+          suggestionText={rewrite}
+          notice="Reescrita sugerida pela avaliação de qualidade."
           busy={isBusy}
-          position={{
-            index,
-            total: storySuggestions.length,
-            onPrevious: () => setSuggestionIndex(index - 1),
-            onNext: () => setSuggestionIndex(index + 1),
-          }}
-          onApply={handleApplySuggestion}
-          onReject={handleRejectSuggestion}
+          onApply={handleApplyRewrite}
+          onReject={handleRejectRewrite}
         />
 
         {attentionMessages.length > 0 && (
@@ -473,77 +540,14 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 </ul>
               </div>
             </div>
-            <button onClick={() => onNavigate('follow-up')} className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#d97706] hover:bg-[#b45309] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">quiz</span>
-              <span>Resolver em Perguntas de Follow-up</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
           </div>
         )}
 
-        <section className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-surface-container">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]">account_tree</span>
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-on-surface">Origem e Rastreabilidade das Fontes</h2>
-                <p className="text-xs text-on-surface-variant">De onde as informações desta tarefa foram extraídas</p>
-              </div>
-            </div>
-            <span className="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold flex items-center gap-1 border border-surface-container">
-              <span className="material-symbols-outlined text-[14px] text-primary">verified</span>
-              {sourceCount} Evidência(s)
-            </span>
-          </div>
-
-          {sourceCount === 0 && (
-            <p className="text-xs text-on-surface-variant text-center py-3">Esta User Story não tem evidências vinculadas às fontes.</p>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {story.audioEvidence.map((evidence) => (
-              <div key={evidence.id} data-testid="audio-evidence" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
-                <span className="text-[11px] text-primary font-semibold uppercase tracking-wider flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[15px]">mic</span>
-                  Áudio de Origem
-                </span>
-                <h3 className="text-xs font-bold text-on-surface">{evidence.title}</h3>
-                <div className="bg-white p-3 rounded-lg border border-surface-container text-xs text-on-surface-variant leading-relaxed">
-                  <strong className="text-primary font-bold font-mono text-[11px] flex items-center gap-1 mb-1">
-                    <span className="material-symbols-outlined text-[13px]">schedule</span>
-                    {evidence.timestamp}
-                  </strong>
-                  <span className="italic text-on-surface">{evidence.quote}</span>
-                </div>
-                {evidence.url && <audio src={evidence.url} controls preload="none" aria-label={`Ouvir trecho de ${evidence.title}`} className="w-full h-9" />}
-                <button onClick={() => onNavigate('projeto-fontes')} className="self-end text-xs text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
-                  <span>Ver transcrição inteira</span>
-                  <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                </button>
-              </div>
-            ))}
-
-            {story.documentEvidence.map((evidence) => (
-              <div key={evidence.id} data-testid="document-evidence" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-secondary font-semibold uppercase tracking-wider flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[15px]">description</span>
-                    Documento de Origem
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed-variant text-[11px] font-semibold">{evidence.page}</span>
-                </div>
-                <h3 className="text-xs font-bold text-on-surface">{evidence.title}</h3>
-                <div className="bg-white p-3 rounded-lg border border-surface-container text-xs text-on-surface-variant leading-relaxed italic">{evidence.quote}</div>
-                <button onClick={() => onNavigate('projeto-fontes')} type="button" className="self-end text-xs text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
-                  <span>Ver no documento</span>
-                  <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+        <SourceEvidenceList
+          audioEvidence={story.audioEvidence}
+          documentEvidence={story.documentEvidence}
+          onOpenSources={() => onNavigate('projeto-fontes')}
+        />
 
         <section className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-surface-container">
@@ -619,6 +623,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                       {ver.type}
                     </span>
                     <span className="text-[11px] text-on-surface-variant">por {ver.author}</span>
+                    {ver.statusLabel && <span className="text-[11px] text-on-surface-variant">· {ver.statusLabel}</span>}
                   </div>
                   <span className="text-xs text-outline font-medium flex items-center gap-1">
                     <span className="material-symbols-outlined text-[14px]">schedule</span>
@@ -628,6 +633,23 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 <div className="bg-white p-3 rounded-lg border border-surface-container mt-1">
                   <p className="text-xs text-on-surface leading-relaxed"><StoryText text={ver.text} /></p>
                 </div>
+                {ver.sources.length > 0 && (
+                  <span className="text-[11px] text-on-surface-variant flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px]">source</span>
+                    Motivada por: {ver.sources.join(', ')}
+                  </span>
+                )}
+                {ver.number > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setComparedVersion(comparedVersion === ver.number ? null : ver.number)}
+                    className="self-start text-[11px] text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">compare</span>
+                    {comparedVersion === ver.number ? 'Ocultar comparação' : `Comparar com v${ver.number - 1}`}
+                  </button>
+                )}
+                {comparedVersion === ver.number && <VersionComparisonPanel storyId={storyId} from={ver.number - 1} to={ver.number} />}
               </div>
             ))}
           </div>

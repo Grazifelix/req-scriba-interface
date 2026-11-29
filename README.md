@@ -31,19 +31,39 @@ npm install
 npm run dev
 ```
 
-Depois, abra `http://localhost:3000`.
+Depois, abra `http://localhost:3000`. Entre com e-mail e senha ou crie uma conta na aba "Criar conta". Cada
+conta vê só os próprios projetos, e a sessão fica salva no navegador até você sair ou ela expirar.
 
 ### Problemas comuns
 
 - **API em outro endereço:** copie `.env.example` para `.env.local` e ajuste `VITE_API_URL`. Informe só a origem, sem `/api/v1`, e reinicie o `npm run dev`.
 - **Erro de CORS:** a origem do frontend precisa estar em `REQSCRIBA_CORS_ORIGINS` na API. O padrão já libera `http://localhost:3000`.
 
-## O que depende da API
+## Em desenvolvimento
 
-Dois recursos já estão na interface, mas a API ainda não os oferece. Até lá, a tela mostra a mensagem de erro:
+### Perguntas de Follow-up
 
-- **Planilhas (`.xlsx`):** o envio é recusado pela API, e o motivo aparece na fila de arquivos.
-- **Descartar pergunta:** a tela avisa que a função ainda não está disponível.
+A tela de Perguntas de Follow-up ainda está em desenvolvimento e não aparece na interface. Foram retirados todos os caminhos até ela:
+
+- a aba "Perguntas de Follow-up" na navegação do projeto;
+- o link "Follow-up" no rodapé;
+- o botão "Ver Perguntas de Follow-up" na Visão Geral;
+- o botão "Resolver em Perguntas de Follow-up" no alerta de falta de informação da User Story.
+
+O código da tela continua em `src/screens/FollowUpScreen.tsx`, e a rota `follow-up` continua registrada em `src/App.tsx`. A API já gera, lista e responde perguntas (US-10 a US-12). Ainda falta, na API, descartar uma pergunta: a tela avisa que essa função não está disponível.
+
+Para reativar a tela, volte a aba em `src/components/ProjectNav.tsx` e os botões nas telas citadas acima.
+
+### Ações em lote na Visão Geral
+
+O card "Ações da Tarefa", acima do Backlog, tem dois botões:
+
+- **Auditar todas:** já funciona. Inicia o job `auditoria_evidencias` (`POST /projetos/{id}/auditoria-evidencias`), que audita as evidências de todas as User Stories ativas, menos as desaprovadas. O andamento e o resultado aparecem no aviso do topo da tela. 
+- **Analisar todas:** inicia o job `avaliacao_qualidade` (`POST /projetos/{id}/historias/avaliar` com a lista vazia), que avalia pelos 13 critérios QUS todas as User Stories ativas, menos as desaprovadas. Se uma história falhar, as demais continuam.
+
+O andamento e o resultado dos dois aparecem no aviso do topo da tela. Enquanto um lote roda, os dois botões ficam bloqueados, para não disputarem o LLM local. A API não impede lotes simultâneos.
+
+Limitação: o carregamento de cada User Story no Backlog só aparece para as que ainda não têm nota. Numa reavaliação, a nota das que já tinham muda só quando a história é avaliada; o progresso geral fica no aviso do topo.
 
 ## Tipos da API
 

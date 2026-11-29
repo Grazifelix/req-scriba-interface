@@ -1,4 +1,4 @@
-import { getUserName } from './identity.ts';
+import { expireSession, getToken } from './auth.ts';
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const API_PREFIX = '/api/v1';
@@ -48,8 +48,8 @@ interface RequestOptions {
 export const apiRequest = async <T>(path: string, { method = 'GET', body, form }: RequestOptions = {}): Promise<T> => {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const userName = getUserName();
-  if (method !== 'GET' && userName) headers['X-Usuario'] = userName;
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
 
   let response: Response;
   try {
@@ -62,12 +62,21 @@ export const apiRequest = async <T>(path: string, { method = 'GET', body, form }
     throw new ApiError(0, 'sem_conexao', NETWORK_ERROR_MESSAGE);
   }
 
+  // 401 com token enviado: sessão expirada ou encerrada. Sem token (login com senha errada), só mostra o erro.
+  if (response.status === 401 && token) expireSession();
   if (!response.ok) throw await toApiError(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
 };
 
-// As URLs retornadas pela API são relativas à raiz dela.
-export const apiFileUrl = (relativeUrl: string): string => new URL(relativeUrl, API_URL).href;
+// As URLs retornadas pela API são relativas à raiz dela. O `<audio src>` não envia cabeçalhos, então o token vai
+// na query (a API só o aceita na rota do arquivo de áudio). Ao entrar ou sair, o cache das consultas é limpo e as
+// URLs são geradas de novo com o token atual.
+export const apiFileUrl = (relativeUrl: string): string => {
+  const url = new URL(relativeUrl, API_URL);
+  const token = getToken();
+  if (token) url.searchParams.set('token', token);
+  return url.href;
+};
 
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : 'Ocorreu um erro inesperado.';

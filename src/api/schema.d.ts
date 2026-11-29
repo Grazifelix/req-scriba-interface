@@ -24,6 +24,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/cadastro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar conta
+         * @description Cria a conta e já abre a sessão. E-mail já cadastrado responde `409`.
+         */
+        post: operations["register_api_v1_auth_cadastro_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar
+         * @description Confere e-mail e senha e devolve o token da sessão. Credenciais inválidas: `401`.
+         */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sair
+         * @description Encerra a sessão do token enviado.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuário da sessão */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projetos": {
         parameters: {
             query?: never;
@@ -33,7 +110,7 @@ export interface paths {
         };
         /**
          * Listar projetos
-         * @description Lista projetos com totais de fontes, histórias prontas/pendentes, qualidade geral e backlog.
+         * @description Lista os projetos do usuário logado com totais de fontes, histórias prontas/pendentes, qualidade geral e backlog.
          */
         get: operations["list_projects_api_v1_projetos_get"];
         put?: never;
@@ -119,7 +196,10 @@ export interface paths {
         get: operations["get_audio_api_v1_audios__audio_id__get"];
         put?: never;
         post?: never;
-        /** Excluir áudio */
+        /**
+         * Excluir áudio
+         * @description Remove o áudio, a transcrição e os trechos indexados. Se a transcrição estiver em andamento, ela é interrompida no próximo segmento e o resultado é descartado.
+         */
         delete: operations["delete_audio_api_v1_audios__audio_id__delete"];
         options?: never;
         head?: never;
@@ -293,6 +373,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projetos/{projeto_id}/analises/gerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analisar as fontes (etapa anterior à geração de histórias)
+         * @description Cria um job assíncrono que lê as fontes informadas e a análise mais recente do projeto e grava uma NOVA análise atualizada (não revisada), mantendo os itens, códigos RN/FN e edições da anterior. Use também quando entrarem novas fontes. A geração de histórias só usa análises aprovadas (`revisada: true`).
+         */
+        post: operations["generate_analysis_api_v1_projetos__projeto_id__analises_gerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projetos/{projeto_id}/analises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar análises do projeto
+         * @description Análises do projeto (mais recente primeiro), com sistema, participantes, usuários, requisitos de negócio, funcionalidades, termos do domínio e itens fora de escopo.
+         */
+        get: operations["list_analyses_api_v1_projetos__projeto_id__analises_get"];
+        put?: never;
+        /** Criar análise manualmente */
+        post: operations["create_analysis_api_v1_projetos__projeto_id__analises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analises/{analise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalhar análise */
+        get: operations["get_analysis_api_v1_analises__analise_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Excluir análise
+         * @description Remove a análise e seus itens. As histórias geradas não são afetadas.
+         */
+        delete: operations["delete_analysis_api_v1_analises__analise_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar análise ou marcá-la como revisada
+         * @description Com `revisada: true` a análise fica aprovada e libera a geração de histórias (vale a aprovada mais recente, ou a informada em `analise_id`).
+         */
+        patch: operations["update_analysis_api_v1_analises__analise_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/analises/{analise_id}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adicionar item à análise
+         * @description Requisitos de negócio e funcionalidades recebem códigos RN/FN automaticamente.
+         */
+        post: operations["add_item_api_v1_analises__analise_id__itens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analises/{analise_id}/itens/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir item da análise
+         * @description Ao excluir um requisito de negócio, ele é removido das referências das funcionalidades.
+         */
+        delete: operations["delete_item_api_v1_analises__analise_id__itens__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Editar item da análise */
+        patch: operations["update_item_api_v1_analises__analise_id__itens__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/projetos/{projeto_id}/historias/gerar": {
         parameters: {
             query?: never;
@@ -304,7 +491,7 @@ export interface paths {
         put?: never;
         /**
          * Gerar histórias a partir das fontes (US-05)
-         * @description Cria um job assíncrono. As histórias geradas ficam com status 'em_revisao' ou 'falta_informacao' e evidências vinculadas aos trechos de origem (US-16).
+         * @description Cria um job assíncrono. Exige uma análise das fontes aprovada pelo analista (`analise_id` ou a aprovada mais recente), que entra no prompt como ANALISE DO PROJETO. As histórias geradas ficam com status 'em_revisao' ou 'falta_informacao' e evidências vinculadas aos trechos de origem (US-16).
          */
         post: operations["generate_stories_api_v1_projetos__projeto_id__historias_gerar_post"];
         delete?: never;
@@ -355,6 +542,86 @@ export interface paths {
         patch: operations["update_story_api_v1_historias__historia_id__patch"];
         trace?: never;
     };
+    "/api/v1/historias/{historia_id}/aplicar-reescrita": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aplicar a reescrita sugerida pela avaliação
+         * @description Cria uma nova versão manual da história. Se a reescrita dividir a história ('H1: …; H2: …'), a primeira parte substitui a atual e cada parte seguinte vira uma história nova, em revisão, com as mesmas evidências da original. Na divisão, o LLM escreve critérios de aceitação próprios para cada parte (falha do LLM → 502, nada é gravado).
+         */
+        post: operations["apply_rewrite_api_v1_historias__historia_id__aplicar_reescrita_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historias/{historia_id}/criterios/gerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar ou regerar critérios de aceitação de uma história
+         * @description Etapa GERACAO_CRITERIOS_ACEITACAO a partir das evidências da história e de trechos relacionados. `escopo` auto (padrão): regera os critérios desatualizados, ou todos se não houver; `criterio_ids` regera só os escolhidos. Os que continuam valendo vão ao prompt como já validados e são mantidos; os substituídos ficam preservados. A história não é alterada; os critérios mudam numa nova versão (origem `geracao_criterios_ia`). História aprovada: vira uma proposta pendente `revisao_criterios` (`proposta_criterios_id`), porque o LLM não altera histórias aprovadas (409 se já houver uma pendente). Falha do LLM → 502.
+         */
+        post: operations["generate_criteria_api_v1_historias__historia_id__criterios_gerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historias/{historia_id}/criterios/{criterio_id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar que um critério continua válido
+         * @description Depois de uma mudança na história, o critério fica desatualizado até ser confirmado ou regerado. Confirmar o marca válido na versão atual (não cria versão).
+         */
+        post: operations["confirm_criterion_api_v1_historias__historia_id__criterios__criterio_id__confirmar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projetos/{projeto_id}/criterios/gerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar critérios de aceitação em lote
+         * @description Cria um job (`geracao_criterios`) que processa várias histórias por chamada ao LLM e grava cada lote assim que ele termina. Entram as histórias sem critérios e as com critérios desatualizados (só esses são regerados); com `substituir`, também as demais. Histórias aprovadas geram propostas `revisao_criterios`; desaprovadas são ignoradas.
+         */
+        post: operations["generate_criteria_batch_api_v1_projetos__projeto_id__criterios_gerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/historias/{historia_id}/aprovar": {
         parameters: {
             query?: never;
@@ -383,7 +650,7 @@ export interface paths {
         put?: never;
         /**
          * Desaprovar história (US-06 CA03)
-         * @description A história deixa de integrar o backlog.
+         * @description A história deixa de integrar o backlog; as propostas pendentes sobre ela são canceladas.
          */
         post: operations["reject_story_api_v1_historias__historia_id__desaprovar_post"];
         delete?: never;
@@ -429,6 +696,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/historias/{historia_id}/validacao-estrutural": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Validação estrutural da rastreabilidade de uma história
+         * @description Verifica por código, sem LLM: referências a trechos inexistentes, ids duplicados, citações que divergem do trecho atual da fonte, campos obrigatórios, critérios sem evidência ou citando trechos que não são evidência da história, e vínculos das versões. Não julga se o trecho sustenta a afirmação (isso é a auditoria semântica).
+         */
+        get: operations["validate_story_traceability_api_v1_historias__historia_id__validacao_estrutural_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projetos/{projeto_id}/validacao-estrutural": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Validação estrutural de todas as histórias ativas do projeto
+         * @description Totais por tipo de problema; `itens` traz só as histórias com algum problema.
+         */
+        get: operations["validate_project_traceability_api_v1_projetos__projeto_id__validacao_estrutural_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historias/{historia_id}/auditoria-evidencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auditar semanticamente as evidências de uma história
+         * @description Prompt VALIDACAO_EVIDENCIAS: cada componente (perfil, funcionalidade, benefício) e cada critério é avaliado só pelos trechos vinculados a ele (COMPATIVEL, PARCIALMENTE_COMPATIVEL, INCOMPATIVEL, INSUFICIENTE, SEM_EVIDENCIA). A história não é alterada; o resultado fica registrado para revisão humana. Falha do LLM → 502.
+         */
+        post: operations["audit_story_evidence_api_v1_historias__historia_id__auditoria_evidencias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historias/{historia_id}/auditorias-evidencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Histórico das auditorias de evidências de uma história (mais recente primeiro) */
+        get: operations["list_story_audits_api_v1_historias__historia_id__auditorias_evidencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditorias-evidencias/{auditoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalhar uma auditoria */
+        get: operations["get_audit_api_v1_auditorias_evidencias__auditoria_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditorias-evidencias/{auditoria_id}/revisoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revisão humana de um item da auditoria
+         * @description O analista confirma ou contesta o resultado do modelo para um componente ou critério. Uma nova revisão do mesmo item substitui a anterior. A história não muda.
+         */
+        post: operations["review_audit_api_v1_auditorias_evidencias__auditoria_id__revisoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projetos/{projeto_id}/auditoria-evidencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auditar as evidências de várias histórias (job auditoria_evidencias) */
+        post: operations["audit_project_evidence_api_v1_projetos__projeto_id__auditoria_evidencias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trechos/{trecho_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fonte original de um trecho
+         * @description Arquivo, localização (página ou tempo, com link para o momento do áudio), texto atual e as histórias e critérios que usam o trecho como evidência.
+         */
+        get: operations["get_chunk_api_v1_trechos__trecho_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/historias/{historia_id}/versoes": {
         parameters: {
             query?: never;
@@ -438,6 +856,26 @@ export interface paths {
         };
         /** Histórico de versões (US-20) */
         get: operations["list_versions_api_v1_historias__historia_id__versoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historias/{historia_id}/versoes/comparacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comparar duas versões (US-20)
+         * @description Sem parâmetros, compara a penúltima com a última. Traz as diferenças de campos e texto, os critérios adicionados, removidos e mantidos (por id permanente), as evidências adicionadas e as versões intermediárias com origem, responsável e fontes que motivaram cada mudança.
+         */
+        get: operations["compare_versions_api_v1_historias__historia_id__versoes_comparacao_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -477,6 +915,26 @@ export interface paths {
          * @description Avalia os 13 critérios QUS da versão atual. Avaliações anteriores são preservadas.
          */
         post: operations["evaluate_api_v1_historias__historia_id__avaliar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projetos/{projeto_id}/historias/avaliar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avaliar várias histórias com QUS em lote (US-07)
+         * @description Cria um job assíncrono que avalia cada história informada (ou todas as ativas, se a lista vier vazia). A falha de uma história não interrompe as demais.
+         */
+        post: operations["evaluate_batch_api_v1_projetos__projeto_id__historias_avaliar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -687,7 +1145,7 @@ export interface paths {
         put?: never;
         /**
          * Analisar novas fontes (US-13)
-         * @description Compara novas transcrições/documentos com as histórias existentes e cria sugestões (complementa, contradiz, novo_requisito). Nenhuma história é alterada (US-14 CA04).
+         * @description Processa só as fontes novas (as já processadas são ignoradas, salvo `reprocessar`), recupera as histórias potencialmente relacionadas e aplica ANALISE_IMPACTO_FONTES. Cria propostas pendentes: confirmacao, complementacao, modificacao, contradicao e nova_necessidade. Nenhuma história é alterada sem aprovação (US-14 CA04).
          */
         post: operations["analyze_updates_api_v1_projetos__projeto_id__atualizacoes_analisar_post"];
         delete?: never;
@@ -742,7 +1200,7 @@ export interface paths {
         put?: never;
         /**
          * Aprovar e aplicar sugestão (US-15 CA02/CA04)
-         * @description Aplica a alteração, cria nova versão (origem IA) e registra as novas evidências (US-18).
+         * @description Aplica a alteração, cria nova versão (origem IA) e registra as novas evidências (US-18). Confirmação só vincula as evidências. Nova necessidade recebe o código definitivo. 409 `proposta_desatualizada` se a história mudou depois da proposta (confirme com `aceitar_desatualizada`); 409 `possivel_duplicidade` se a candidata repete uma história ativa (confirme com `aceitar_duplicidade`).
          */
         post: operations["approve_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__aprovar_post"];
         delete?: never;
@@ -765,6 +1223,26 @@ export interface paths {
          * @description A história atual é preservada.
          */
         post: operations["reject_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__rejeitar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sugestoes-atualizacao/{sugestao_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar sugestão
+         * @description A proposta deixa de valer sem julgamento de mérito (ex.: desatualizada). Fica preservada com o motivo. Só propostas pendentes (senão 409).
+         */
+        post: operations["cancel_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__cancelar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -823,13 +1301,233 @@ export interface components {
         AcceptanceCriterionOut: {
             /**
              * Id
+             * @description Código pela posição na lista (muda se a ordem mudar)
              * @example CA01
              */
             id: string;
+            /**
+             * Criterio Id
+             * @description Id permanente do critério
+             */
+            criterio_id?: number | null;
+            /**
+             * Versao Historia
+             * @description Versão da história em que o critério entrou
+             */
+            versao_historia?: number | null;
+            /**
+             * Status
+             * @description vigente | substituido
+             */
+            status?: string | null;
+            /**
+             * Situacao
+             * @description valido | desatualizado (a história mudou depois do critério; confirme ou regenere)
+             */
+            situacao?: string | null;
+            /** Validado Na Versao */
+            validado_na_versao?: number | null;
+            /** Desatualizado Na Versao */
+            desatualizado_na_versao?: number | null;
+            /** Motivo Situacao */
+            motivo_situacao?: string | null;
             /** Titulo */
             titulo: string;
-            /** Criterio */
+            /**
+             * Criterio
+             * @description Texto completo 'Dado …, quando …, então …'
+             */
             criterio: string;
+            /**
+             * Dado
+             * @description Presente nos critérios gerados pela IA
+             */
+            dado?: string | null;
+            /** Quando */
+            quando?: string | null;
+            /** Entao */
+            entao?: string | null;
+            /**
+             * Fontes
+             * @description Trechos que sustentam o critério
+             */
+            fontes?: components["schemas"]["CriterionSourceOut"][];
+            /** Informacoes Ausentes */
+            informacoes_ausentes?: {
+                [key: string]: unknown;
+            }[];
+            /** Afirmacoes Sem Evidencia */
+            afirmacoes_sem_evidencia?: string[];
+            /**
+             * Origem
+             * @description 'ia' quando gerado por GERACAO_CRITERIOS_ACEITACAO
+             */
+            origem?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AnalysisCreate */
+        AnalysisCreate: {
+            /**
+             * Sistema
+             * @example Pedidos por tablet na mesa do restaurante
+             */
+            sistema?: string | null;
+            /**
+             * Revisada
+             * @default false
+             */
+            revisada: boolean;
+            /** Itens */
+            itens?: components["schemas"]["AnalysisItemCreate"][];
+        };
+        /** AnalysisEvidenceOut */
+        AnalysisEvidenceOut: {
+            /** Trecho Id */
+            trecho_id: number;
+            /** Tipo Fonte */
+            tipo_fonte: string;
+            /** Fonte Id */
+            fonte_id: number;
+            /** Nome Arquivo */
+            nome_arquivo: string;
+            /** Texto */
+            texto: string;
+            /** Localizacao */
+            localizacao: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** AnalysisItemCreate */
+        AnalysisItemCreate: {
+            /**
+             * Tipo
+             * @description participante | usuario | requisito_negocio | funcionalidade | termo | fora_de_escopo
+             * @enum {string}
+             */
+            tipo: "participante" | "usuario" | "requisito_negocio" | "funcionalidade" | "termo" | "fora_de_escopo";
+            /**
+             * Texto
+             * @description Nome, papel, termo ou descrição, conforme o tipo
+             * @example cliente
+             */
+            texto: string;
+            /**
+             * Complemento
+             * @description Papel na reunião (participante), descrição (usuário), usuário (funcionalidade), significado (termo) ou motivo (fora de escopo)
+             */
+            complemento?: string | null;
+            /**
+             * Referencias
+             * @description Somente funcionalidades: códigos dos requisitos de negócio atendidos (ex.: RN1)
+             */
+            referencias?: string[];
+            /**
+             * Trecho Ids
+             * @description Trechos das fontes que sustentam o item
+             */
+            trecho_ids?: number[];
+        };
+        /** AnalysisItemOut */
+        AnalysisItemOut: {
+            /** Id */
+            id: number;
+            /** Analise Id */
+            analise_id: number;
+            /** Tipo */
+            tipo: string;
+            /** Tipo Rotulo */
+            tipo_rotulo: string;
+            /**
+             * Codigo
+             * @description RN1, FN1… (requisitos de negócio e funcionalidades)
+             */
+            codigo: string | null;
+            /** Texto */
+            texto: string;
+            /** Complemento */
+            complemento: string | null;
+            /** Referencias */
+            referencias: string[];
+            /** Evidencias */
+            evidencias: components["schemas"]["AnalysisEvidenceOut"][];
+            /** Possui Evidencia */
+            possui_evidencia: boolean;
+            /**
+             * Historia Ids
+             * @description Histórias geradas a partir da funcionalidade
+             */
+            historia_ids: number[];
+            /**
+             * Origem
+             * @description ia | manual
+             */
+            origem: string;
+            /** Editado */
+            editado: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AnalysisItemUpdate */
+        AnalysisItemUpdate: {
+            /** Texto */
+            texto?: string | null;
+            /** Complemento */
+            complemento?: string | null;
+            /** Referencias */
+            referencias?: string[] | null;
+            /**
+             * Trecho Ids
+             * @description Substitui as evidências do item
+             */
+            trecho_ids?: number[] | null;
+        };
+        /** AnalysisList */
+        AnalysisList: {
+            /** Itens */
+            itens: components["schemas"]["AnalysisOut"][];
+            /** Total */
+            total: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AnalysisOut */
+        AnalysisOut: {
+            /** Id */
+            id: number;
+            /** Projeto Id */
+            projeto_id: number;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Origem
+             * @description ia | manual
+             */
+            origem: string;
+            /** Sistema */
+            sistema: string | null;
+            /** Fontes */
+            fontes: {
+                [key: string]: unknown;
+            }[];
+            /** Revisada */
+            revisada: boolean;
+            /** Revisada Por */
+            revisada_por: string | null;
+            /** Revisada Em */
+            revisada_em: string | null;
+            /** Totais */
+            totais: {
+                [key: string]: number;
+            };
+            /** Itens */
+            itens: components["schemas"]["AnalysisItemOut"][];
+            /** Criado Em */
+            criado_em: string;
+            /** Atualizado Em */
+            atualizado_em: string;
         } & {
             [key: string]: unknown;
         };
@@ -839,6 +1537,22 @@ export interface components {
             audio_ids?: number[];
             /** Documento Ids */
             documento_ids?: number[];
+            /**
+             * Reprocessar
+             * @description Analisa também fontes já processadas por outro job de geração ou de atualização.
+             * @default false
+             */
+            reprocessar: boolean;
+        };
+        /** AnalysisUpdate */
+        AnalysisUpdate: {
+            /** Sistema */
+            sistema?: string | null;
+            /**
+             * Revisada
+             * @description True: a análise passa a ser usada como contexto confirmado nas próximas gerações
+             */
+            revisada?: boolean | null;
         };
         /** AudioList */
         AudioList: {
@@ -883,6 +1597,14 @@ export interface components {
             pode_reprocessar: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /** BatchEvaluationRequest */
+        BatchEvaluationRequest: {
+            /**
+             * Historia Ids
+             * @description Histórias a avaliar. Vazio: todas as histórias ativas do projeto.
+             */
+            historia_ids?: number[];
         };
         /** Body_upload_audio_api_v1_projetos__projeto_id__audios_post */
         Body_upload_audio_api_v1_projetos__projeto_id__audios_post: {
@@ -939,6 +1661,55 @@ export interface components {
             resolvidos: string[];
             /** Novos Defeitos */
             novos_defeitos: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** CriteriaGenerationRequest */
+        CriteriaGenerationRequest: {
+            /**
+             * Historia Ids
+             * @description Histórias a processar; vazio = todas as ativas não aprovadas do projeto.
+             */
+            historia_ids?: number[];
+            /**
+             * Substituir
+             * @description Também regera histórias com critérios válidos (sem isso, entram só as sem critérios e as com critérios desatualizados). A versão anterior é preservada.
+             * @default false
+             */
+            substituir: boolean;
+        };
+        /** CriteriaRegenerationRequest */
+        CriteriaRegenerationRequest: {
+            /**
+             * Escopo
+             * @description auto: os desatualizados, ou todos se não houver nenhum
+             * @default auto
+             * @enum {string}
+             */
+            escopo: "auto" | "desatualizados" | "todos";
+            /**
+             * Criterio Ids
+             * @description Regera só estes critérios (os demais são mantidos)
+             */
+            criterio_ids?: number[];
+        };
+        /** CriterionSourceOut */
+        CriterionSourceOut: {
+            /**
+             * Trecho Id
+             * @description Id permanente do trecho da fonte (trechos_fonte.id)
+             */
+            trecho_id: number;
+            /**
+             * Evidencia Id
+             * @description Evidência da história que copia o trecho
+             */
+            evidencia_id?: number | null;
+            /**
+             * Afirmacoes Sustentadas
+             * @description Partes do critério sustentadas: dado | quando | entao
+             */
+            afirmacoes_sustentadas: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1096,6 +1867,32 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** EvidenceAuditRequest */
+        EvidenceAuditRequest: {
+            /**
+             * Historia Ids
+             * @description Histórias a auditar; vazio = todas as ativas do projeto.
+             */
+            historia_ids?: number[];
+        };
+        /** EvidenceAuditReview */
+        EvidenceAuditReview: {
+            /**
+             * Item
+             * @description 'componente:<perfil|funcionalidade|beneficio>' ou 'criterio:<criterio_id>'
+             * @example componente:funcionalidade
+             * @example criterio:12
+             */
+            item: string;
+            /**
+             * Decisao
+             * @description O analista confirma ou contesta o resultado do modelo
+             * @enum {string}
+             */
+            decisao: "confirma" | "contesta";
+            /** Observacao */
+            observacao?: string | null;
+        };
         /** EvidenceList */
         EvidenceList: {
             /** Historia Id */
@@ -1130,6 +1927,18 @@ export interface components {
              * @description extracao | atualizacao
              */
             origem: string;
+            /**
+             * Trecho Id
+             * @description Trecho da fonte original (GET /trechos/{trecho_id})
+             */
+            trecho_id?: number | null;
+            /** Afirmacao */
+            afirmacao?: string | null;
+            /**
+             * Afirmacoes Sustentadas
+             * @description Partes da história que o trecho sustenta: perfil | funcionalidade | beneficio
+             */
+            afirmacoes_sustentadas?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1158,6 +1967,11 @@ export interface components {
             audio_ids?: number[];
             /** Documento Ids */
             documento_ids?: number[];
+            /**
+             * Analise Id
+             * @description Análise aprovada a usar; sem valor, usa a aprovada mais recente do projeto.
+             */
+            analise_id?: number | null;
         };
         /** JobList */
         JobList: {
@@ -1199,6 +2013,16 @@ export interface components {
             url_status: string;
         } & {
             [key: string]: unknown;
+        };
+        /** LoginIn */
+        LoginIn: {
+            /**
+             * Email
+             * @example ana@exemplo.com
+             */
+            email: string;
+            /** Senha */
+            senha: string;
         };
         /** OverallQuality */
         OverallQuality: {
@@ -1247,6 +2071,11 @@ export interface components {
             titulo: string;
             /** Descricao */
             descricao: string | null;
+            /**
+             * Descricao Sistema
+             * @description Campo 'sistema' da análise das fontes mais recente (None sem análise)
+             */
+            descricao_sistema?: string | null;
             /** Total Audios */
             total_audios: number;
             /** Total Documentos */
@@ -1405,6 +2234,45 @@ export interface components {
             /** Pergunta */
             pergunta: string;
         };
+        /** RegisterIn */
+        RegisterIn: {
+            /**
+             * Nome
+             * @example Ana Souza
+             */
+            nome: string;
+            /**
+             * Email
+             * @example ana@exemplo.com
+             */
+            email: string;
+            /**
+             * Senha
+             * @description De 8 a 128 caracteres
+             */
+            senha: string;
+        };
+        /** RewriteApply */
+        RewriteApply: {
+            /**
+             * Historia
+             * @description Reescrita sugerida pela avaliação. Para dividir a história, use 'H1: Como …; H2: Como …'.
+             * @example H1: Como professor, quero lançar notas, para registrar o desempenho; H2: Como professor, quero corrigir notas, para manter o boletim correto
+             */
+            historia: string;
+        };
+        /** RewriteResult */
+        RewriteResult: {
+            /** @description A história atual, com o texto da primeira parte. */
+            historia: components["schemas"]["StoryOut"];
+            /**
+             * Historias Criadas
+             * @description Histórias novas, uma para cada parte além da primeira.
+             */
+            historias_criadas: components["schemas"]["StoryOut"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** SearchOut */
         SearchOut: {
             /** Termo */
@@ -1469,6 +2337,24 @@ export interface components {
              */
             texto: string;
         };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Token
+             * @description Envie como `Authorization: Bearer <token>`
+             */
+            token: string;
+            /**
+             * Tipo
+             * @description Sempre `bearer`
+             */
+            tipo: string;
+            /** Expira Em */
+            expira_em: string;
+            usuario: components["schemas"]["UserOut"];
+        } & {
+            [key: string]: unknown;
+        };
         /** StoryCreate */
         StoryCreate: {
             /** Titulo */
@@ -1525,6 +2411,11 @@ export interface components {
              */
             validada: boolean;
             qualidade_geral: components["schemas"]["QualitySummary"] | null;
+            /**
+             * Reescrita Sugerida
+             * @description Reescrita sugerida pela avaliação de qualidade mais recente, se houver
+             */
+            reescrita_sugerida?: string | null;
             /** Versao Atual */
             versao_atual: number;
             /** Origem */
@@ -1559,6 +2450,13 @@ export interface components {
             atualizacoes_pendentes: number;
             /** Versoes */
             versoes: components["schemas"]["VersionOut"][];
+            /**
+             * Auditoria Evidencias
+             * @description Auditoria semântica mais recente das evidências (componentes, critérios, resumo)
+             */
+            auditoria_evidencias?: {
+                [key: string]: unknown;
+            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1587,6 +2485,11 @@ export interface components {
              */
             validada: boolean;
             qualidade_geral: components["schemas"]["QualitySummary"] | null;
+            /**
+             * Reescrita Sugerida
+             * @description Reescrita sugerida pela avaliação de qualidade mais recente, se houver
+             */
+            reescrita_sugerida?: string | null;
             /** Versao Atual */
             versao_atual: number;
             /** Origem */
@@ -1616,6 +2519,26 @@ export interface components {
         SuggestionApprove: {
             /** @description Edição final opcional aplicada antes da aprovação */
             conteudo_proposto?: components["schemas"]["SuggestionEdit"] | null;
+            /**
+             * Aceitar Desatualizada
+             * @description A história mudou depois da proposta: aplicar mesmo assim só os campos que a proposta altera, preservando o que mudou depois (sem isso → 409).
+             * @default false
+             */
+            aceitar_desatualizada: boolean;
+            /**
+             * Aceitar Duplicidade
+             * @description Nova necessidade parecida com uma história ativa: criar mesmo assim (sem isso → 409).
+             * @default false
+             */
+            aceitar_duplicidade: boolean;
+        };
+        /** SuggestionDecision */
+        SuggestionDecision: {
+            /**
+             * Motivo
+             * @description Motivo da rejeição ou do cancelamento
+             */
+            motivo?: string | null;
         };
         /** SuggestionEdit */
         SuggestionEdit: {
@@ -1650,7 +2573,7 @@ export interface components {
             historia_id: number | null;
             /**
              * Tipo
-             * @description complementa | contradiz | novo_requisito
+             * @description confirmacao | complementacao | modificacao | contradicao | nova_necessidade (complementa | contradiz | novo_requisito: sugestões anteriores ao Milestone 3)
              */
             tipo: string;
             /** Tipo Rotulo */
@@ -1669,6 +2592,20 @@ export interface components {
             evidencias: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Fontes Audio
+             * @description Trechos de áudio que embasam a sugestão (com minuto e URL do momento)
+             */
+            fontes_audio?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Fontes Documentos
+             * @description Trechos de documentos que embasam a sugestão (com página)
+             */
+            fontes_documentos?: {
+                [key: string]: unknown;
+            }[];
             /** Status */
             status: string;
             /** Status Rotulo */
@@ -1683,6 +2620,20 @@ export interface components {
             comparacao?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Versao Base
+             * @description Versão da história quando a proposta foi gerada
+             */
+            versao_base?: number | null;
+            /** Versao Atual Historia */
+            versao_atual_historia?: number | null;
+            /**
+             * Detalhes
+             * @description componentes_afetados, criterios_afetados, categoria_original (reclassificação), conflitos, alternativa_proposta, sinais_recuperacao; nas novas necessidades: id_temporario, possiveis_duplicidades
+             */
+            detalhes?: {
+                [key: string]: unknown;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -1730,6 +2681,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** UserOut */
+        UserOut: {
+            /** Id */
+            id: number;
+            /** Nome */
+            nome: string;
+            /** Email */
+            email: string;
+            /** Criado Em */
+            criado_em: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** VersionList */
         VersionList: {
             /** Historia Id */
@@ -1762,6 +2726,23 @@ export interface components {
             };
             /** Evidencia Ids */
             evidencia_ids: number[];
+            /**
+             * Criterio Ids
+             * @description Critérios vigentes nesta versão
+             */
+            criterio_ids?: number[];
+            /**
+             * Fontes
+             * @description Fontes que motivaram a versão: as das evidências vinculadas desde a anterior
+             */
+            fontes?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Status Historia
+             * @description Status da história quando a versão foi criada
+             */
+            status_historia?: string | null;
             /** Responsavel */
             responsavel: string;
             /** Data Hora */
@@ -1800,6 +2781,272 @@ export interface operations {
             };
         };
     };
+    register_api_v1_auth_cadastro_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_projects_api_v1_projetos_get: {
         parameters: {
             query?: never;
@@ -1816,6 +3063,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -1878,6 +3134,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -1936,6 +3201,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -1991,6 +3265,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -2054,6 +3337,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2115,6 +3407,15 @@ export interface operations {
                     "application/json": components["schemas"]["SearchOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2171,6 +3472,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudioList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2235,6 +3545,15 @@ export interface operations {
                     "application/json": components["schemas"]["AudioOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2293,6 +3612,15 @@ export interface operations {
                     "application/json": components["schemas"]["AudioOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2348,6 +3676,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -2405,6 +3742,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2461,6 +3807,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudioOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2521,6 +3876,15 @@ export interface operations {
                     "application/json": components["schemas"]["TranscriptionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2579,6 +3943,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegmentSearchOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2644,6 +4017,15 @@ export interface operations {
                     "application/json": components["schemas"]["SegmentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2700,6 +4082,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2764,6 +4155,15 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2822,6 +4222,15 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2877,6 +4286,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -2934,6 +4352,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentContentOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2994,6 +4421,636 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_analysis_api_v1_projetos__projeto_id__analises_gerar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analyses_api_v1_projetos__projeto_id__analises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_analysis_api_v1_projetos__projeto_id__analises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_analysis_api_v1_analises__analise_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_analysis_api_v1_analises__analise_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_analysis_api_v1_analises__analise_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_item_api_v1_analises__analise_id__itens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisItemOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_item_api_v1_analises__analise_id__itens__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_analises__analise_id__itens__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analise_id: number;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisItemOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3035,9 +5092,7 @@ export interface operations {
     generate_stories_api_v1_projetos__projeto_id__historias_gerar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -3056,6 +5111,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3118,6 +5182,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3159,9 +5232,7 @@ export interface operations {
     create_story_api_v1_projetos__projeto_id__historias_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -3180,6 +5251,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3240,6 +5320,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3281,9 +5370,7 @@ export interface operations {
     update_story_api_v1_historias__historia_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 historia_id: number;
             };
@@ -3302,6 +5389,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_rewrite_api_v1_historias__historia_id__aplicar_reescrita_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteResult"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_criteria_api_v1_historias__historia_id__criterios_gerar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriteriaRegenerationRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_criterion_api_v1_historias__historia_id__criterios__criterio_id__confirmar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+                criterio_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_criteria_batch_api_v1_projetos__projeto_id__criterios_gerar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriteriaGenerationRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3362,6 +5739,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3418,6 +5804,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3480,6 +5875,15 @@ export interface operations {
                     "application/json": components["schemas"]["EvidenceList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3538,6 +5942,559 @@ export interface operations {
                     "application/json": components["schemas"]["TraceabilityOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_story_traceability_api_v1_historias__historia_id__validacao_estrutural_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_project_traceability_api_v1_projetos__projeto_id__validacao_estrutural_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_story_evidence_api_v1_historias__historia_id__auditoria_evidencias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_story_audits_api_v1_historias__historia_id__auditorias_evidencias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_audit_api_v1_auditorias_evidencias__auditoria_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                auditoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_audit_api_v1_auditorias_evidencias__auditoria_id__revisoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                auditoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceAuditReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_project_evidence_api_v1_projetos__projeto_id__auditoria_evidencias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EvidenceAuditRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_chunk_api_v1_trechos__trecho_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trecho_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3594,6 +6551,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_versions_api_v1_historias__historia_id__versoes_comparacao_get: {
+        parameters: {
+            query?: {
+                de?: number | null;
+                para?: number | null;
+            };
+            header?: never;
+            path: {
+                historia_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3655,6 +6691,15 @@ export interface operations {
                     "application/json": components["schemas"]["VersionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3713,6 +6758,86 @@ export interface operations {
                     "application/json": components["schemas"]["EvaluationOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evaluate_batch_api_v1_projetos__projeto_id__historias_avaliar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projeto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BatchEvaluationRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3769,6 +6894,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluationList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3832,6 +6966,15 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3890,6 +7033,15 @@ export interface operations {
                     "application/json": components["schemas"]["DefectList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3946,6 +7098,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityOverviewOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4010,6 +7171,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionGenerateOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4071,6 +7241,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4129,6 +7308,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowupOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4193,6 +7381,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4251,6 +7448,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4307,6 +7513,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4371,6 +7586,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4412,9 +7636,7 @@ export interface operations {
     analyze_updates_api_v1_projetos__projeto_id__atualizacoes_analisar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -4433,6 +7655,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4476,7 +7707,8 @@ export interface operations {
     list_suggestions_api_v1_projetos__projeto_id__sugestoes_atualizacao_get: {
         parameters: {
             query?: {
-                status?: ("pendente" | "aprovada" | "rejeitada") | null;
+                status?: ("pendente" | "aprovada" | "rejeitada" | "cancelada") | null;
+                historia_id?: number | null;
             };
             header?: never;
             path: {
@@ -4493,6 +7725,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4551,6 +7792,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4615,6 +7865,15 @@ export interface operations {
                     "application/json": components["schemas"]["SuggestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4656,9 +7915,7 @@ export interface operations {
     approve_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__aprovar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 sugestao_id: number;
             };
@@ -4677,6 +7934,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4720,15 +7986,17 @@ export interface operations {
     reject_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__rejeitar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 sugestao_id: number;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SuggestionDecision"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4737,6 +8005,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sugestao_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SuggestionDecision"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4797,6 +8145,15 @@ export interface operations {
                     "application/json": components["schemas"]["JobOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4853,6 +8210,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */

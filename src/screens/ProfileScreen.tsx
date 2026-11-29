@@ -1,82 +1,51 @@
-import React, { useState } from 'react';
-import { USER_NAME_MAX_LENGTH, validateUserName } from '../api/identity.ts';
+import React from 'react';
+import type { AuthUser } from '../api/auth.ts';
 
 interface ProfileScreenProps {
-  userName: string | null;
-  onSave: (name: string | null) => void;
-  onCancel: () => void;
+  user: AuthUser;
+  onLogout: () => void;
+  onBack: () => void;
 }
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ userName, onSave, onCancel }) => {
-  const [name, setName] = useState(userName ?? '');
-  const [error, setError] = useState<string | null>(null);
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, onLogout, onBack }) => (
+  <div className="w-full max-w-lg mx-auto px-4 sm:px-6 py-10">
+    <div className="bg-white rounded-xl p-6 shadow-xs border border-outline-variant/30 flex flex-col gap-4">
+      <div>
+        <h1 className="text-xl font-bold text-on-surface">Sua conta</h1>
+        <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+          Seu nome fica registrado como responsável pelas alterações no histórico das User Stories. Você vê apenas
+          os projetos criados por você.
+        </p>
+      </div>
 
-  const handleSubmit = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    const validationError = validateUserName(trimmed);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-    onSave(trimmed || null);
-  };
-
-  return (
-    <div className="w-full max-w-lg mx-auto px-4 sm:px-6 py-10">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl p-6 shadow-xs border border-outline-variant/30 flex flex-col gap-4"
-      >
+      <dl className="flex flex-col gap-3 text-sm">
         <div>
-          <h1 className="text-xl font-bold text-on-surface">Seu nome</h1>
-          <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-            Fica registrado como responsável pelas alterações no histórico das User Stories. Não é um login: o
-            sistema ainda não tem contas nem controle de acesso.
-          </p>
+          <dt className="text-xs font-semibold text-on-surface-variant">Nome</dt>
+          <dd className="text-on-surface break-words">{user.nome}</dd>
         </div>
+        <div>
+          <dt className="text-xs font-semibold text-on-surface-variant">E-mail</dt>
+          <dd className="text-on-surface break-all">{user.email}</dd>
+        </div>
+      </dl>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="input-user-name" className="text-xs font-semibold text-on-surface">
-            Nome
-          </label>
-          <input
-            id="input-user-name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            maxLength={USER_NAME_MAX_LENGTH}
-            placeholder="Como você quer aparecer no histórico"
-            autoFocus
-            aria-invalid={!!error}
-            aria-describedby={error ? 'user-name-error' : undefined}
-            className="w-full px-3.5 py-2.5 bg-surface rounded-lg text-sm text-on-surface focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary/30 border border-outline-variant/30 shadow-xs"
-          />
-          {error && (
-            <span id="user-name-error" role="alert" className="text-xs text-error">
-              {error}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/20">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-all shadow-xs cursor-pointer"
-          >
-            Salvar
-          </button>
-        </div>
-      </form>
+      <div className="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/20">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-4 py-2 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Voltar
+        </button>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-all shadow-xs cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[16px]">logout</span>
+          Sair
+        </button>
+      </div>
     </div>
-  );
-};
+  </div>
+);
