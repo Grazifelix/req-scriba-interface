@@ -31,7 +31,8 @@ npm install
 npm run dev
 ```
 
-Depois, abra `http://localhost:3000`.
+Depois, abra `http://localhost:3000`. Entre com e-mail e senha ou crie uma conta na aba "Criar conta". Cada
+conta vê só os próprios projetos, e a sessão fica salva no navegador até você sair ou ela expirar.
 
 ### Problemas comuns
 

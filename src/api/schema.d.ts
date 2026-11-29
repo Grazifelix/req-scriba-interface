@@ -24,6 +24,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/cadastro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar conta
+         * @description Cria a conta e já abre a sessão. E-mail já cadastrado responde `409`.
+         */
+        post: operations["register_api_v1_auth_cadastro_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar
+         * @description Confere e-mail e senha e devolve o token da sessão. Credenciais inválidas: `401`.
+         */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sair
+         * @description Encerra a sessão do token enviado.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuário da sessão */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projetos": {
         parameters: {
             query?: never;
@@ -33,7 +110,7 @@ export interface paths {
         };
         /**
          * Listar projetos
-         * @description Lista projetos com totais de fontes, histórias prontas/pendentes, qualidade geral e backlog.
+         * @description Lista os projetos do usuário logado com totais de fontes, histórias prontas/pendentes, qualidade geral e backlog.
          */
         get: operations["list_projects_api_v1_projetos_get"];
         put?: never;
@@ -1937,6 +2014,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** LoginIn */
+        LoginIn: {
+            /**
+             * Email
+             * @example ana@exemplo.com
+             */
+            email: string;
+            /** Senha */
+            senha: string;
+        };
         /** OverallQuality */
         OverallQuality: {
             /**
@@ -2147,6 +2234,24 @@ export interface components {
             /** Pergunta */
             pergunta: string;
         };
+        /** RegisterIn */
+        RegisterIn: {
+            /**
+             * Nome
+             * @example Ana Souza
+             */
+            nome: string;
+            /**
+             * Email
+             * @example ana@exemplo.com
+             */
+            email: string;
+            /**
+             * Senha
+             * @description De 8 a 128 caracteres
+             */
+            senha: string;
+        };
         /** RewriteApply */
         RewriteApply: {
             /**
@@ -2231,6 +2336,24 @@ export interface components {
              * @description Texto corrigido do segmento
              */
             texto: string;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Token
+             * @description Envie como `Authorization: Bearer <token>`
+             */
+            token: string;
+            /**
+             * Tipo
+             * @description Sempre `bearer`
+             */
+            tipo: string;
+            /** Expira Em */
+            expira_em: string;
+            usuario: components["schemas"]["UserOut"];
+        } & {
+            [key: string]: unknown;
         };
         /** StoryCreate */
         StoryCreate: {
@@ -2558,6 +2681,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** UserOut */
+        UserOut: {
+            /** Id */
+            id: number;
+            /** Nome */
+            nome: string;
+            /** Email */
+            email: string;
+            /** Criado Em */
+            criado_em: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** VersionList */
         VersionList: {
             /** Historia Id */
@@ -2645,6 +2781,272 @@ export interface operations {
             };
         };
     };
+    register_api_v1_auth_cadastro_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Recurso não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflito de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Entrada inválida ou regra de negócio violada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Falha em serviço externo (LLM, embeddings, ChromaDB, ASR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_projects_api_v1_projetos_get: {
         parameters: {
             query?: never;
@@ -2661,6 +3063,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -2723,6 +3134,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2781,6 +3201,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2836,6 +3265,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -2899,6 +3337,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -2960,6 +3407,15 @@ export interface operations {
                     "application/json": components["schemas"]["SearchOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3016,6 +3472,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudioList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3080,6 +3545,15 @@ export interface operations {
                     "application/json": components["schemas"]["AudioOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3138,6 +3612,15 @@ export interface operations {
                     "application/json": components["schemas"]["AudioOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3193,6 +3676,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -3250,6 +3742,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3306,6 +3807,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudioOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3366,6 +3876,15 @@ export interface operations {
                     "application/json": components["schemas"]["TranscriptionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3424,6 +3943,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegmentSearchOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3489,6 +4017,15 @@ export interface operations {
                     "application/json": components["schemas"]["SegmentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3545,6 +4082,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3609,6 +4155,15 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3667,6 +4222,15 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3722,6 +4286,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -3779,6 +4352,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentContentOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3839,6 +4421,15 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -3880,9 +4471,7 @@ export interface operations {
     generate_analysis_api_v1_projetos__projeto_id__analises_gerar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -3901,6 +4490,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -3961,6 +4559,15 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4002,9 +4609,7 @@ export interface operations {
     create_analysis_api_v1_projetos__projeto_id__analises_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -4023,6 +4628,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4083,6 +4697,15 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4139,6 +4762,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4180,9 +4812,7 @@ export interface operations {
     update_analysis_api_v1_analises__analise_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 analise_id: number;
             };
@@ -4201,6 +4831,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4265,6 +4904,15 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisItemOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4321,6 +4969,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Recurso não encontrado */
             404: {
@@ -4385,6 +5042,15 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisItemOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4426,9 +5092,7 @@ export interface operations {
     generate_stories_api_v1_projetos__projeto_id__historias_gerar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -4447,6 +5111,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4509,6 +5182,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4550,9 +5232,7 @@ export interface operations {
     create_story_api_v1_projetos__projeto_id__historias_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -4571,6 +5251,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4631,6 +5320,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4672,9 +5370,7 @@ export interface operations {
     update_story_api_v1_historias__historia_id__patch: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 historia_id: number;
             };
@@ -4693,6 +5389,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4736,9 +5441,7 @@ export interface operations {
     apply_rewrite_api_v1_historias__historia_id__aplicar_reescrita_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 historia_id: number;
             };
@@ -4757,6 +5460,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RewriteResult"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4800,9 +5512,7 @@ export interface operations {
     generate_criteria_api_v1_historias__historia_id__criterios_gerar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 historia_id: number;
             };
@@ -4821,6 +5531,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -4882,6 +5601,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -4923,9 +5651,7 @@ export interface operations {
     generate_criteria_batch_api_v1_projetos__projeto_id__criterios_gerar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -4944,6 +5670,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5004,6 +5739,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoryOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5045,9 +5789,7 @@ export interface operations {
     reject_story_api_v1_historias__historia_id__desaprovar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 historia_id: number;
             };
@@ -5062,6 +5804,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5124,6 +5875,15 @@ export interface operations {
                     "application/json": components["schemas"]["EvidenceList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5180,6 +5940,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraceabilityOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5240,6 +6009,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5296,6 +6074,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5356,6 +6143,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5412,6 +6208,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5472,6 +6277,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5513,9 +6327,7 @@ export interface operations {
     review_audit_api_v1_auditorias_evidencias__auditoria_id__revisoes_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 auditoria_id: number;
             };
@@ -5534,6 +6346,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5577,9 +6398,7 @@ export interface operations {
     audit_project_evidence_api_v1_projetos__projeto_id__auditoria_evidencias_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -5598,6 +6417,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5658,6 +6486,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5714,6 +6551,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5777,6 +6623,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5834,6 +6689,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -5894,6 +6758,15 @@ export interface operations {
                     "application/json": components["schemas"]["EvaluationOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -5935,9 +6808,7 @@ export interface operations {
     evaluate_batch_api_v1_projetos__projeto_id__historias_avaliar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -5956,6 +6827,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6014,6 +6894,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluationList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6077,6 +6966,15 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6135,6 +7033,15 @@ export interface operations {
                     "application/json": components["schemas"]["DefectList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6191,6 +7098,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityOverviewOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6255,6 +7171,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionGenerateOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6316,6 +7241,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6374,6 +7308,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowupOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6438,6 +7381,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6496,6 +7448,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6552,6 +7513,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6616,6 +7586,15 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6657,9 +7636,7 @@ export interface operations {
     analyze_updates_api_v1_projetos__projeto_id__atualizacoes_analisar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 projeto_id: number;
             };
@@ -6678,6 +7655,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6741,6 +7727,15 @@ export interface operations {
                     "application/json": components["schemas"]["SuggestionList"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6797,6 +7792,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6861,6 +7865,15 @@ export interface operations {
                     "application/json": components["schemas"]["SuggestionOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -6902,9 +7915,7 @@ export interface operations {
     approve_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__aprovar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 sugestao_id: number;
             };
@@ -6923,6 +7934,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -6966,9 +7986,7 @@ export interface operations {
     reject_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__rejeitar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 sugestao_id: number;
             };
@@ -6987,6 +8005,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -7030,9 +8057,7 @@ export interface operations {
     cancel_suggestion_api_v1_sugestoes_atualizacao__sugestao_id__cancelar_post: {
         parameters: {
             query?: never;
-            header?: {
-                "x-usuario"?: string | null;
-            };
+            header?: never;
             path: {
                 sugestao_id: number;
             };
@@ -7051,6 +8076,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */
@@ -7111,6 +8145,15 @@ export interface operations {
                     "application/json": components["schemas"]["JobOut"];
                 };
             };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Recurso não encontrado */
             404: {
                 headers: {
@@ -7167,6 +8210,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Sem sessão válida (token ausente, expirado ou encerrado) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Recurso não encontrado */

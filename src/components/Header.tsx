@@ -7,7 +7,7 @@ interface HeaderProps {
   activeProject: Project | null;
   projects: Project[];
   onSelectProject: (project: Project) => void;
-  userName: string | null;
+  userName: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -110,22 +110,19 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => onNavigate('perfil')}
             className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-surface-container transition-all cursor-pointer border border-transparent hover:border-outline-variant/30"
-            title="Definir o nome registrado no histórico"
+            title="Sua conta"
           >
             <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
-              {userName ? (
-                userName
-                  .split(/\s+/)
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()
-              ) : (
-                <span className="material-symbols-outlined text-[18px]">person</span>
-              )}
+              {userName
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((n) => n[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase() || <span className="material-symbols-outlined text-[18px]">person</span>}
             </div>
             <span className="hidden sm:inline text-xs font-bold text-on-surface max-w-[140px] truncate">
-              {userName ?? 'Informar nome'}
+              {userName}
             </span>
           </button>
         </div>

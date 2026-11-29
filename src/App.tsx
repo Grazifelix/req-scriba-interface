@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScreenType, Project, StagedFile } from './types.ts';
 import { errorMessage } from './api/client.ts';
-import { getUserName, saveUserName } from './api/identity.ts';
+import { SESSION_EXPIRED_EVENT, Session, getSession, saveSession } from './api/auth.ts';
+import { logout } from './api/account.ts';
 import {
   PROJECTS_QUERY_KEY,
   createProject,
@@ -23,12 +24,55 @@ import { AvaliacaoQualidadeScreen } from './screens/AvaliacaoQualidadeScreen.tsx
 import { NovoRequisitoScreen } from './screens/NovoRequisitoScreen.tsx';
 import { ProjetoScreen } from './screens/ProjetoScreen.tsx';
 import { ProfileScreen } from './screens/ProfileScreen.tsx';
+import { LoginScreen } from './screens/LoginScreen.tsx';
 
+// Sem sessão, só a tela de login. Entrar ou sair limpa o cache: dados de um usuário nunca aparecem para outro.
 export default function App() {
-  const [requestedScreen, setCurrentScreen] = useState<ScreenType>('home');
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(getSession);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // Nome registrado como responsável pelas alterações (X-Usuario)
-  const [userName, setUserName] = useState<string | null>(getUserName);
+  useEffect(() => {
+    const onExpired = () => {
+      queryClient.clear();
+      setSession(null);
+      setNotice('Sua sessão terminou. Entre novamente.');
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, [queryClient]);
+
+  const handleAuthenticated = (next: Session) => {
+    queryClient.clear();
+    saveSession(next);
+    setNotice(null);
+    setSession(next);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // Mesmo sem resposta da API, a sessão local é descartada; o token expira sozinho no servidor.
+    }
+    saveSession(null);
+    queryClient.clear();
+    setNotice(null);
+    setSession(null);
+  };
+
+  if (!session) return <LoginScreen onAuthenticated={handleAuthenticated} notice={notice} />;
+  return <Workspace key={session.user.id} session={session} onLogout={handleLogout} />;
+}
+
+interface WorkspaceProps {
+  session: Session;
+  onLogout: () => void;
+}
+
+function Workspace({ session, onLogout }: WorkspaceProps) {
+  const [requestedScreen, setCurrentScreen] = useState<ScreenType>('home');
+  const user = session.user;
 
   // Projects (API)
   const queryClient = useQueryClient();
@@ -119,13 +163,6 @@ export default function App() {
     setCurrentScreen('novo-requisito');
   };
 
-  const handleSaveUserName = (name: string | null) => {
-    saveUserName(name);
-    setUserName(name);
-    setCurrentScreen('home');
-    triggerToast(name ? `Alterações serão registradas como ${name}.` : 'Nome removido do registro de alterações.');
-  };
-
   return (
     <div className="min-h-screen bg-surface flex flex-col font-sans text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
       <Header
@@ -134,7 +171,7 @@ export default function App() {
         activeProject={activeProject}
         projects={projects}
         onSelectProject={(project) => setActiveProjectId(project.id)}
-        userName={userName}
+        userName={user.nome}
       />
 
       <main className="w-full flex-1 pt-16 flex flex-col">
@@ -153,7 +190,7 @@ export default function App() {
         )}
 
         {currentScreen === 'perfil' && (
-          <ProfileScreen userName={userName} onSave={handleSaveUserName} onCancel={() => setCurrentScreen('home')} />
+          <ProfileScreen user={user} onLogout={onLogout} onBack={() => setCurrentScreen('home')} />
         )}
 
         {currentScreen === 'home' && (
@@ -242,7 +279,7 @@ export default function App() {
             </button>
             <span>•</span>
             <button onClick={() => setCurrentScreen('perfil')} className="hover:text-primary transition-colors cursor-pointer font-semibold text-primary">
-              Seu nome
+              Sua conta
             </button>
           </div>
         </div>
