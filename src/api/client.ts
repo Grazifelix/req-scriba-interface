@@ -47,6 +47,7 @@ interface RequestOptions {
 // Sem timeout próprio: a avaliação QUS e a geração de perguntas rodam o LLM dentro da requisição.
 export const apiRequest = async <T>(path: string, { method = 'GET', body, form }: RequestOptions = {}): Promise<T> => {
   const headers: Record<string, string> = {};
+  headers['ngrok-skip-browser-warning'] = 'true'; // adicionar aceite do header do ngrok
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
