@@ -157,7 +157,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               <span className="material-symbols-outlined text-[20px]">rule_settings</span>
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-on-surface">Ações da Tarefa</span>
+              <span className="text-xs font-bold text-on-surface">Ações do Backlog</span>
               <span className="text-xs text-on-surface-variant">Analise a qualidade ou audite as evidências de todas as User Stories do backlog</span>
             </div>
           </div>
