@@ -183,11 +183,13 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
         {currentScreen !== 'home' && currentScreen !== 'perfil' && activeProject && (
           <div className="w-full">
             <ProjectNav currentScreen={currentScreen} onNavigate={setCurrentScreen} />
-            <ProjectHeader
-              project={activeProject}
-              onNavigate={setCurrentScreen}
-              onNavigateHome={() => setCurrentScreen('home')}
-            />
+            {currentScreen !== 'avaliacao-qualidade' && (
+              <ProjectHeader
+                project={activeProject}
+                onNavigate={setCurrentScreen}
+                onNavigateHome={() => setCurrentScreen('home')}
+              />
+            )}
             <JobStatusBanner key={activeProject.id} projectId={activeProject.id} onNavigate={setCurrentScreen} showToast={triggerToast} />
           </div>
         )}
@@ -235,7 +237,6 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
             key={selectedStoryId}
             project={activeProject}
             storyId={selectedStoryId}
-            onSelectStory={setSelectedStoryId}
             onNavigate={setCurrentScreen}
             showToast={triggerToast}
           />

@@ -142,7 +142,7 @@ const CriterionItem: React.FC<{
   const hasNotes = problems.length > 0 || Boolean(correction) || criterion.warnings.length > 0;
 
   return (
-    <li data-testid="criterion" className={`bg-[#f8f9fa] rounded-xl p-4 border border-[#d1d5db] border-l-4 flex flex-col gap-2 ${border}`}>
+    <li data-testid="criterion" className={`bg-white rounded-xl p-4 border border-outline-variant/30 border-l-4 shadow-xs flex flex-col gap-2 ${border}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">{index + 1}</span>
@@ -286,7 +286,7 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
           <div>
             <h2 id="criteria-title" className="text-base font-bold text-on-surface">Critérios de Aceitação</h2>
             <p className="text-xs text-on-surface-variant">
-              {criteria.length > 0 ? `${criteria.length} regra(s) no formato Dado / Quando / Então` : 'Critérios objetivos para verificar a entrega'}
+              {criteria.length > 0 ? `${criteria.length} critério(s) no formato Dado / Quando / Então` : 'Critérios objetivos para verificar a entrega'}
               {outdatedCount > 0 && <> · <span className="text-[#92400e] font-semibold">{outdatedCount} desatualizado(s)</span></>}
             </p>
           </div>
@@ -297,7 +297,7 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
             disabled={busy}
             type="button"
             title={approved ? 'User Story aprovada: os critérios gerados viram uma proposta para revisão' : 'Gera critérios a partir das evidências desta User Story'}
-            className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <span className={`material-symbols-outlined text-[18px] ${generating ? 'animate-spin' : ''}`}>{generating ? 'progress_activity' : 'auto_awesome'}</span>
             <span>
@@ -308,9 +308,9 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
                   : criteria.length > 0 ? 'Regerar critérios' : 'Gerar critérios'}
             </span>
           </button>
-          <button onClick={onAdd} disabled={busy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer">
+          <button onClick={onAdd} disabled={busy} type="button" className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-primary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer">
             <span className="material-symbols-outlined text-[18px]">add</span>
-            <span>Adicionar Regra</span>
+            <span>Adicionar Critério</span>
           </button>
         </div>
       </div>

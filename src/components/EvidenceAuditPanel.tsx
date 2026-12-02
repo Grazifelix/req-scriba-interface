@@ -9,13 +9,13 @@ const RESULT_STYLE: Record<AuditResult, { label: string; className: string; icon
   SEM_EVIDENCIA: { label: 'Sem evidência', className: 'bg-surface-container-high text-on-surface-variant', icon: 'link_off' },
 };
 
-// Linha de cada afirmação: borda lateral e fundo conforme o resultado.
+// Linha de cada afirmação: borda lateral na cor do resultado (fundo sempre branco).
 const RESULT_ROW: Record<AuditResult, string> = {
-  COMPATIVEL: 'border-l-tertiary bg-white',
-  PARCIALMENTE_COMPATIVEL: 'border-l-[#d97706] bg-[#fffbeb]',
-  INCOMPATIVEL: 'border-l-error bg-error-container/20',
-  INSUFICIENTE: 'border-l-outline-variant bg-surface-container-low',
-  SEM_EVIDENCIA: 'border-l-outline-variant bg-surface-container-low',
+  COMPATIVEL: 'border-l-tertiary',
+  PARCIALMENTE_COMPATIVEL: 'border-l-[#d97706]',
+  INCOMPATIVEL: 'border-l-error',
+  INSUFICIENTE: 'border-l-outline-variant',
+  SEM_EVIDENCIA: 'border-l-outline-variant',
 };
 
 // Grupos da barra de resumo; "Insuficiente" e "Sem evidência" contam juntos como sem sustentação.
@@ -91,7 +91,7 @@ const ClaimRow: React.FC<{ label: string; connector: string; text: string; item:
   const sources = sourcesOf(item);
   const hasIssue = item.result !== 'COMPATIVEL';
   return (
-    <li data-testid="audit-claim" className={`rounded-lg border border-surface-container border-l-4 p-3 flex flex-col gap-2 ${RESULT_ROW[item.result]}`}>
+    <li data-testid="audit-claim" className={`bg-white rounded-xl border border-outline-variant/30 border-l-4 shadow-xs p-3 flex flex-col gap-2 ${RESULT_ROW[item.result]}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex flex-col gap-0.5">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -176,10 +176,11 @@ export const EvidenceAuditPanel: React.FC<EvidenceAuditPanelProps> = ({ audit, i
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={bodyId}
-          className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs cursor-pointer"
+          aria-label={expanded ? 'Recolher' : 'Expandir'}
+          title={expanded ? 'Recolher' : 'Expandir'}
+          className="p-1.5 rounded-lg hover:bg-surface-container text-secondary flex items-center border border-surface-container transition-colors shadow-xs cursor-pointer"
         >
           <span className={`material-symbols-outlined text-[18px] transition-transform ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
-          <span>{expanded ? 'Recolher' : 'Expandir'}</span>
         </button>
       </div>
 
@@ -241,10 +242,10 @@ export const EvidenceAuditPanel: React.FC<EvidenceAuditPanelProps> = ({ audit, i
               )}
 
               {criteriaItems.length > 0 && (
-                <button type="button" onClick={scrollToCriteria} className="self-start text-xs text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={scrollToCriteria} className="self-start text-xs text-primary hover:text-[#002d80] transition-colors font-semibold flex items-center gap-1 cursor-pointer">
                   <span className="material-symbols-outlined text-[16px]">checklist</span>
                   Ver o resultado dos {criteriaItems.length} critério(s) de aceitação
-                  <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
+                  <span className="material-symbols-outlined text-[14px]">arrow_downward</span>
                 </button>
               )}
             </>

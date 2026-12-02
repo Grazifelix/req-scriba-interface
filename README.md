@@ -56,7 +56,7 @@ Para reativar a tela, volte a aba em `src/components/ProjectNav.tsx` e os botõe
 
 ### Ações em lote na Visão Geral
 
-O card "Ações da Tarefa", acima do Backlog, tem dois botões:
+O card "Ações do Backlog", acima do Backlog, tem dois botões:
 
 - **Auditar todas:** já funciona. Inicia o job `auditoria_evidencias` (`POST /projetos/{id}/auditoria-evidencias`), que audita as evidências de todas as User Stories ativas, menos as desaprovadas. O andamento e o resultado aparecem no aviso do topo da tela. 
 - **Analisar todas:** inicia o job `avaliacao_qualidade` (`POST /projetos/{id}/historias/avaliar` com a lista vazia), que avalia pelos 13 critérios QUS todas as User Stories ativas, menos as desaprovadas. Se uma história falhar, as demais continuam.

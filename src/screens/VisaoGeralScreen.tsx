@@ -157,7 +157,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               <span className="material-symbols-outlined text-[20px]">rule_settings</span>
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-on-surface">Ações da Tarefa</span>
+              <span className="text-xs font-bold text-on-surface">Ações do Backlog</span>
               <span className="text-xs text-on-surface-variant">Analise a qualidade ou audite as evidências de todas as User Stories do backlog</span>
             </div>
           </div>
@@ -167,7 +167,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               onClick={handleAnalyzeAll}
               disabled={batchDisabled}
               title={activeCount > 0 ? `Avalia a qualidade QUS de ${activeCount} User Story(ies); roda em segundo plano` : 'Nenhuma User Story para analisar'}
-              className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span className={`material-symbols-outlined text-[18px] ${isAnalyzing ? 'animate-spin' : ''}`}>{isAnalyzing ? 'progress_activity' : 'auto_awesome'}</span>
               <span>{isAnalyzing ? 'Analisando...' : 'Analisar todas'}</span>
@@ -177,7 +177,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               onClick={handleAuditAll}
               disabled={batchDisabled}
               title={activeCount > 0 ? `Audita as evidências de ${activeCount} User Story(ies); roda em segundo plano` : 'Nenhuma User Story para auditar'}
-              className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span className={`material-symbols-outlined text-[18px] ${isAuditing ? 'animate-spin' : ''}`}>{isAuditing ? 'progress_activity' : 'policy'}</span>
               <span>{isAuditing ? 'Auditando...' : 'Auditar todas'}</span>
@@ -232,7 +232,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filtrar por palavras-chave ou código..."
-              className="w-full pl-9 pr-4 py-2 bg-surface-container-low rounded-lg text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/20 border border-outline-variant/30"
+              className="w-full pl-9 pr-4 py-2 bg-white rounded-lg text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/20 border border-outline-variant/30"
             />
           </div>
 
@@ -241,7 +241,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
             {error && <p role="alert" className="p-6 text-center text-xs text-error">{errorMessage(error)}</p>}
 
             {newRequirements.map((requirement) => (
-              <div key={requirement.id} data-testid="novo-requisito" className="p-4 rounded-xl bg-primary-fixed/20 border border-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div key={requirement.id} data-testid="novo-requisito" className="p-4 rounded-xl bg-primary-fixed/15 border border-primary/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-semibold">
                     <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
@@ -258,7 +258,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
                 </div>
                 <button
                   onClick={() => onOpenRequirement(requirement.id)}
-                  className="h-8 px-4 rounded-lg bg-surface-container hover:bg-primary hover:text-white text-on-surface text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
+                  className="h-8 px-4 rounded-lg border border-surface-container hover:bg-primary hover:border-primary hover:text-white text-on-surface text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
                 >
                   <span>Ver sugestão</span>
                   <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
@@ -270,7 +270,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               <div
                 key={story.id}
                 data-testid="story-row"
-                className="p-4 rounded-xl bg-surface-container-low/60 hover:bg-surface-container-low transition-all shadow-xs border border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                className="p-4 rounded-xl bg-white hover:border-primary/30 transition-all shadow-xs border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
                   <div className={`min-w-16 px-2 shrink-0 flex items-center justify-center py-1 rounded text-xs font-bold font-mono ${ID_BADGES[story.status]}`}>
@@ -292,7 +292,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
                   </div>
                   <button
                     onClick={() => onSelectStory(story.id)}
-                    className="h-8 px-4 rounded-lg bg-surface-container hover:bg-primary hover:text-white text-on-surface text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                    className="h-8 px-4 rounded-lg border border-surface-container hover:bg-primary hover:border-primary hover:text-white text-on-surface text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Ver análise</span>
                     <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
@@ -302,7 +302,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
             ))}
 
             {!isPending && !error && totalCount === 0 && newRequirements.length === 0 && (
-              <div className="p-8 text-center bg-surface-container-low rounded-xl text-xs text-on-surface-variant flex flex-col items-center gap-3">
+              <div className="p-8 text-center bg-white border border-outline-variant/30 rounded-xl text-xs text-on-surface-variant flex flex-col items-center gap-3">
                 <span>
                   {hasSources
                     ? 'Este projeto ainda não tem User Stories. Crie as tarefas a partir das fontes já enviadas.'
@@ -318,7 +318,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
             )}
 
             {totalCount > 0 && filteredStories.length === 0 && (
-              <div className="p-8 text-center bg-surface-container-low rounded-xl text-xs text-on-surface-variant">
+              <div className="p-8 text-center bg-white border border-outline-variant/30 rounded-xl text-xs text-on-surface-variant">
                 Nenhuma User Story encontrada para este filtro.
               </div>
             )}

@@ -41,7 +41,7 @@ export const SourceEvidenceList: React.FC<SourceEvidenceListProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {audioEvidence.map((evidence) => (
-          <div key={evidence.id} data-testid="audio-evidence" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
+          <div key={evidence.id} data-testid="audio-evidence" className="bg-white rounded-xl p-4 border border-outline-variant/30 shadow-xs flex flex-col gap-2">
             <span className="text-[11px] text-primary font-semibold uppercase tracking-wider flex items-center gap-1">
               <span className="material-symbols-outlined text-[15px]">mic</span>
               Áudio de Origem
@@ -63,7 +63,7 @@ export const SourceEvidenceList: React.FC<SourceEvidenceListProps> = ({
         ))}
 
         {documentEvidence.map((evidence) => (
-          <div key={evidence.id} data-testid="document-evidence" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
+          <div key={evidence.id} data-testid="document-evidence" className="bg-white rounded-xl p-4 border border-outline-variant/30 shadow-xs flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-secondary font-semibold uppercase tracking-wider flex items-center gap-1">
                 <span className="material-symbols-outlined text-[15px]">description</span>

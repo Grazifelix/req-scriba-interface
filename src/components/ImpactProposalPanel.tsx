@@ -99,7 +99,7 @@ export const ImpactProposalPanel: React.FC<ImpactProposalPanelProps> = ({
             </div>
           )}
           <button onClick={onReject} disabled={busy} type="button"
-                  className="px-4 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-error text-xs font-semibold flex items-center gap-1.5 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer">
+                  className="px-4 py-2 rounded-lg hover:bg-surface-container text-error text-xs font-semibold flex items-center gap-1.5 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer">
             <span className="material-symbols-outlined text-[18px]">close</span>
             <span>Rejeitar</span>
           </button>
