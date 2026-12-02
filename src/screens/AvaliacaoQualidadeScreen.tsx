@@ -21,7 +21,6 @@ import {
   storyKey,
   structuralValidationKey,
   updateStory,
-  useStories,
   useStory,
   useStructuralValidation,
 } from '../api/stories.ts';
@@ -75,7 +74,6 @@ const HeuristicCard: React.FC<{ item: HeuristicItem }> = ({ item }) => {
 interface AvaliacaoQualidadeScreenProps {
   project: Project;
   storyId: string;
-  onSelectStory: (storyId: string) => void;
   onNavigate: (screen: ScreenType) => void;
   showToast: ShowToast;
 }
@@ -83,7 +81,6 @@ interface AvaliacaoQualidadeScreenProps {
 export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> = ({
   project,
   storyId,
-  onSelectStory,
   onNavigate,
   showToast,
 }) => {
@@ -93,7 +90,6 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const storyToast = (msg: string, icon?: string) =>
     showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
   const { data: structuralIssues = [] } = useStructuralValidation(storyId);
-  const { data: stories = [] } = useStories(project.id);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
   const evaluatingIds = useEvaluatingStoryIds(project.id);
 
@@ -322,50 +318,25 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   return (
     <div className="w-full bg-surface pb-16">
       <section className="w-full py-6 bg-white shadow-xs border-b border-outline-variant/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <button onClick={() => onNavigate('visao-geral')} className="text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 cursor-pointer">
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>Backlog</span>
-              </button>
-              <span className="text-outline-variant">/</span>
-              <span className="text-primary">{story.code} Revisão de Clareza</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={storyId}
-                disabled={isBusy}
-                aria-label="Trocar de User Story"
-                onChange={(e) => {
-                  setSuggestionIndex(0);
-                  setIsEditing(false);
-                  onSelectStory(e.target.value);
-                }}
-                className="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/30 text-xs font-semibold text-on-surface focus:outline-none"
-              >
-                {stories.map((s) => (
-                  <option key={s.id} value={s.id}>{s.code} - {s.title}</option>
-                ))}
-              </select>
-              <SuggestionIndicator count={recommendationCount} loading={evaluatingIds.has(storyId)} />
-              <span data-testid="story-status" className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
-                story.status === 'Aprovada' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : story.status === 'Desaprovada' ? 'bg-error-container text-on-error-container' : 'bg-primary-fixed text-on-primary-fixed'
-              }`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-current inline-block"></span>
-                {story.status}
-              </span>
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Duas colunas: controles e título à esquerda; o card de qualidade ocupa toda a altura à direita. */}
+          <div className="flex flex-col md:flex-row gap-4 border-b border-surface-container pb-4">
+          <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <button onClick={() => onNavigate('visao-geral')} className="text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1 cursor-pointer">
+              <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span>Backlog</span>
+            </button>
+            <span className="text-outline-variant">/</span>
+            <span className="text-primary">{story.code} Revisão de Clareza</span>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-surface-container pb-4">
-            <div className="flex flex-col gap-2 flex-1">
+            <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                {/* Título com o botão de editar ao lado; estrela e status à direita. */}
+                <div className="flex items-center gap-2.5 min-w-0">
                   <span className="px-2 py-0.5 rounded bg-primary text-on-primary text-xs font-bold font-mono">{story.code}</span>
                   <h1 className="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">{story.title}</h1>
-                </div>
                 {!isEditing && (
                   <button
                     onClick={() => {
@@ -375,12 +346,24 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                       setIsEditing(true);
                     }}
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-primary text-xs font-semibold border border-surface-container transition-colors shadow-xs cursor-pointer"
+                    aria-label="Editar User Story"
+                    title="Editar User Story"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-surface-container text-primary border border-surface-container transition-colors shadow-xs cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                    <span>Editar User Story</span>
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
                   </button>
                 )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <SuggestionIndicator count={recommendationCount} loading={evaluatingIds.has(storyId)} />
+                  <span data-testid="story-status" className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
+                    story.status === 'Aprovada' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : story.status === 'Desaprovada' ? 'bg-error-container text-on-error-container' : 'bg-primary-fixed text-on-primary-fixed'
+                  }`}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-current inline-block"></span>
+                    {story.status}
+                  </span>
+                </div>
               </div>
 
               {!isEditing && (
@@ -416,7 +399,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                     </div>
                   ))}
                   <div className="flex items-center justify-end gap-2 pt-1">
-                    <button type="button" onClick={() => setIsEditing(false)} className="px-3.5 py-1.5 rounded-lg border border-surface-container bg-white hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition-colors cursor-pointer">
+                    <button type="button" onClick={() => setIsEditing(false)} className="px-3.5 py-1.5 rounded-lg border border-surface-container hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition-colors cursor-pointer">
                       Cancelar
                     </button>
                     <button type="submit" disabled={isBusy} className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition-colors disabled:opacity-50 cursor-pointer">
@@ -427,20 +410,28 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 </form>
               )}
             </div>
+          </div>
 
-            <div className="flex items-center gap-3 shrink-0 self-start md:self-center">
-              <div className="flex items-center gap-3 bg-surface-container-low px-4 py-2.5 rounded-xl border border-surface-container">
+            {/* Mesmo visual do card "Análise Geral" da Visão Geral. */}
+            <div className="flex shrink-0 md:self-stretch md:min-w-[280px]">
+              <div className="w-full h-full p-4 rounded-xl bg-white border border-outline-variant/30 shadow-xs flex items-center justify-between gap-4">
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-semibold text-outline uppercase tracking-wider">Qualidade da User Story</span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span data-testid="story-score" className="text-2xl font-bold text-primary">{formatScore(story.qualityScore)}</span>
-                    <span className="px-2 py-0.5 rounded bg-primary-fixed text-primary text-[11px] font-semibold">{story.qualityLabel}</span>
+                  <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">Qualidade da User Story</span>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span data-testid="story-score" className="text-3xl font-bold text-on-surface tracking-tight">{formatScore(story.qualityScore)}</span>
                     {(story.qualityOutdated || isAnalyzing) && (
-                      <span className="px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e] text-[11px] font-semibold" title="A User Story mudou desde a última análise. Use Analisar a qualidade.">
+                      <span className="px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] text-xs font-semibold" title="A User Story mudou desde a última análise. Use Analisar a qualidade.">
                         {isAnalyzing ? 'Analisando...' : 'Desatualizada'}
                       </span>
                     )}
                   </div>
+                  <span className="text-xs text-secondary mt-1 flex items-center gap-1 font-medium">
+                    <span className="material-symbols-outlined text-[16px]">verified</span>
+                    {story.qualityLabel}
+                  </span>
+                </div>
+                <div className="w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed shadow-xs shrink-0">
+                  <span className="material-symbols-outlined text-[26px]">auto_awesome</span>
                 </div>
               </div>
             </div>
@@ -460,15 +451,15 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={() => evaluation.mutate(story.qualityScore)} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+            <button onClick={() => evaluation.mutate(story.qualityScore)} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
               <span>{isAnalyzing ? 'Analisando...' : 'Analisar a qualidade'}</span>
             </button>
-            <button onClick={handleAudit} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+            <button onClick={handleAudit} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
               <span className={`material-symbols-outlined text-[18px] ${isAuditing ? 'animate-spin' : ''}`}>{isAuditing ? 'progress_activity' : 'policy'}</span>
               <span>{isAuditing ? 'Auditando...' : 'Auditar'}</span>
             </button>
-            <button onClick={() => runChange(() => rejectStory(storyId), 'User Story desaprovada.')} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-error text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
+            <button onClick={() => runChange(() => rejectStory(storyId), 'User Story desaprovada.')} disabled={isBusy} type="button" className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-error text-xs font-semibold border border-surface-container transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">thumb_down</span>
               <span>Desaprovar</span>
             </button>
@@ -583,7 +574,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
               {HEURISTIC_COLUMNS.map(({ category, icon, color }) => {
                 const items = story.heuristics.filter((h) => h.category === category);
                 return (
-                  <div key={category} className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-3">
+                  <div key={category} className="bg-white rounded-xl p-4 border border-outline-variant/30 shadow-xs flex flex-col gap-3">
                     <div className="flex items-center justify-between border-b border-surface-container pb-2">
                       <div className="flex items-center gap-1.5">
                         <span className={`material-symbols-outlined text-[18px] ${color}`}>{icon}</span>
@@ -614,7 +605,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
 
           <div className="flex flex-col gap-3">
             {story.versions.map((ver) => (
-              <div key={ver.version} data-testid="version" className={`bg-surface-container-low rounded-xl p-4 border flex flex-col gap-2 shadow-xs ${ver.isCurrent ? 'border-primary/30' : 'border-surface-container'}`}>
+              <div key={ver.version} data-testid="version" className={`bg-white rounded-xl p-4 border flex flex-col gap-2 shadow-xs ${ver.isCurrent ? 'border-primary/30' : 'border-outline-variant/30'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs ${ver.isCurrent ? 'bg-primary text-white' : 'bg-surface-container-high text-on-surface'}`}>{ver.version}</span>
@@ -696,7 +687,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 />
               </div>
               <div className="flex items-center justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setNewRuleModalOpen(false)} className="px-4 py-2 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setNewRuleModalOpen(false)} className="px-4 py-2 rounded-lg hover:bg-surface-container text-on-surface-variant text-xs font-semibold cursor-pointer">
                   Cancelar
                 </button>
                 <button type="submit" disabled={isSaving} className="px-5 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold shadow-xs disabled:opacity-50 cursor-pointer">

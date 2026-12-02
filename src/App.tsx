@@ -237,7 +237,6 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
             key={selectedStoryId}
             project={activeProject}
             storyId={selectedStoryId}
-            onSelectStory={setSelectedStoryId}
             onNavigate={setCurrentScreen}
             showToast={triggerToast}
           />

@@ -79,7 +79,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
             onClick={onReject}
             disabled={!hasSuggestion || busy}
             type="button"
-            className="px-4 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-error text-xs font-semibold flex items-center gap-1.5 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-lg hover:bg-surface-container text-error text-xs font-semibold flex items-center gap-1.5 border border-surface-container transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
             <span>Rejeitar</span>
@@ -97,7 +97,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div data-testid="versao-atual" className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
+        <div data-testid="versao-atual" className="bg-white rounded-xl p-4 border border-outline-variant/30 shadow-xs flex flex-col gap-2">
           <span className="text-[11px] text-outline font-semibold uppercase tracking-wider flex items-center gap-1">
             <span className="material-symbols-outlined text-[15px]">history</span>
             {currentLabel}
@@ -113,7 +113,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
           )}
         </div>
 
-        <div data-testid="sugestao-otimizada" className="bg-primary-fixed/20 rounded-xl p-4 border border-primary/30 flex flex-col gap-2">
+        <div data-testid="sugestao-otimizada" className="bg-primary-fixed/15 rounded-xl p-4 border border-primary/30 shadow-xs flex flex-col gap-2">
           <span className="text-[11px] text-primary font-semibold uppercase tracking-wider flex items-center gap-1">
             <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
             Sugestão Otimizada (Recomendada)
