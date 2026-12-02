@@ -260,7 +260,10 @@ const toStory = (s: StoryOut): UserStory => ({
   criteriaGaps: s.informacoes_ausentes.filter(isCriteriaGap).map(gapText).filter(Boolean),
   evidenceAudit: toAudit(s.auditoria_evidencias as AuditOut | null | undefined),
   qualityOutdated: Boolean(s.qualidade_geral?.desatualizada),
-  missingInfo: s.informacoes_ausentes.filter((i) => !isCriteriaGap(i)).map(gapText).filter(Boolean),
+  missingInfo: s.informacoes_ausentes
+    .filter((i) => !isCriteriaGap(i))
+    .map((i) => ({ element: String(i.elemento ?? 'geral'), text: gapText(i) }))
+    .filter((i) => i.text),
   unsupportedClaims: s.afirmacoes_sem_evidencia,
   audioEvidence: s.fontes_audio.map(toAudioEvidence),
   documentEvidence: s.fontes_documentos.map(toDocumentEvidence),

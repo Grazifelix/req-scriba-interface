@@ -36,6 +36,7 @@ import { EvidenceAuditPanel } from '../components/EvidenceAuditPanel.tsx';
 import { ImpactProposalPanel } from '../components/ImpactProposalPanel.tsx';
 import { VersionComparisonPanel } from '../components/VersionComparisonPanel.tsx';
 import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
+import { SourceGapsCard } from '../components/SourceGapsCard.tsx';
 import { StoryText } from '../components/StoryText.tsx';
 import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
 import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
@@ -313,7 +314,6 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
 
   const metCount = story.heuristics.filter((h) => h.status === 'Atendido').length;
   const attentionCount = story.heuristics.length - metCount;
-  const attentionMessages = [...story.missingInfo, ...story.unsupportedClaims.map((c) => `Afirmação sem evidência: ${c}`)];
 
   return (
     <div className="w-full bg-surface pb-16">
@@ -515,24 +515,11 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
           onReject={handleRejectRewrite}
         />
 
-        {attentionMessages.length > 0 && (
-          <div className="p-4 bg-[#fffbeb] border border-[#fcd34d] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#fef3c7] text-[#d97706] flex items-center justify-center shrink-0 mt-0.5 border border-[#fde68a]">
-                <span className="material-symbols-outlined text-[20px]">warning</span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-[#78350f]">Atenção: Falta de Informação nas Fontes</h3>
-                  <span className="px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e] border border-[#fde68a] text-[11px] font-semibold">Pendência Identificada</span>
-                </div>
-                <ul className="text-xs text-[#92400e] leading-relaxed list-disc pl-4">
-                  {attentionMessages.map((message, i) => <li key={i}>{message}</li>)}
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
+        <SourceGapsCard
+          missingInfo={story.missingInfo}
+          unsupportedClaims={story.unsupportedClaims}
+          onOpenSources={() => onNavigate('projeto-fontes')}
+        />
 
         <SourceEvidenceList
           audioEvidence={story.audioEvidence}

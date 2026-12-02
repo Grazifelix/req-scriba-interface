@@ -142,6 +142,11 @@ export interface StorySummary {
   qualityRewrite: string | null;
 }
 
+export interface MissingInfo {
+  element: string;
+  text: string;
+}
+
 export interface UserStory extends StorySummary {
   actor: string;
   action: string;
@@ -151,7 +156,8 @@ export interface UserStory extends StorySummary {
   criteriaGaps: string[];
   evidenceAudit: EvidenceAudit | null;
   qualityOutdated: boolean;
-  missingInfo: string[];
+  /** Informações ausentes nas fontes; `element` é o elemento afetado (perfil, beneficio, conflito…). */
+  missingInfo: MissingInfo[];
   unsupportedClaims: string[];
   audioEvidence: AudioEvidence[];
   documentEvidence: DocumentEvidence[];

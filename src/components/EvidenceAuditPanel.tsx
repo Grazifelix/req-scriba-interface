@@ -176,10 +176,11 @@ export const EvidenceAuditPanel: React.FC<EvidenceAuditPanelProps> = ({ audit, i
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={bodyId}
-          className="px-3.5 py-1.5 rounded-lg hover:bg-surface-container text-secondary text-xs font-semibold flex items-center gap-1 border border-surface-container transition-colors shadow-xs cursor-pointer"
+          aria-label={expanded ? 'Recolher' : 'Expandir'}
+          title={expanded ? 'Recolher' : 'Expandir'}
+          className="p-1.5 rounded-lg hover:bg-surface-container text-secondary flex items-center border border-surface-container transition-colors shadow-xs cursor-pointer"
         >
           <span className={`material-symbols-outlined text-[18px] transition-transform ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
-          <span>{expanded ? 'Recolher' : 'Expandir'}</span>
         </button>
       </div>
 
