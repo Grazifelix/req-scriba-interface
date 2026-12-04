@@ -27,6 +27,10 @@ type CriterionEntry = { resultado?: string; evidencia?: string; observacao?: str
 export const storiesKey = (projectId: string) => ['historias', projectId];
 export const storyKey = (storyId: string) => ['historia', storyId];
 export const evaluationMutationKey = (storyId: string) => ['avaliar', storyId];
+export const criteriaGenerationMutationKey = (storyId: string) => ['gerar-criterios', storyId];
+export const evidenceAuditMutationKey = (storyId: string) => ['auditar-evidencias', storyId];
+/** Mutações em que a IA trabalha numa User Story: a US mostra o ícone de carregamento enquanto rodam. */
+export const AI_STORY_MUTATIONS = ['avaliar', 'gerar-criterios', 'auditar-evidencias'];
 
 const STATUS_LABELS: Record<string, StoryStatus> = {
   em_revisao: 'Em revisão',

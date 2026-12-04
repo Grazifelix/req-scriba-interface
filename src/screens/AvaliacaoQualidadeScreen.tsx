@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
-import { useEvaluatingStoryIds } from '../api/jobs.ts';
+import { useAiBusyStoryIds } from '../api/jobs.ts';
 import { PROJECTS_QUERY_KEY } from '../api/projects.ts';
 import {
   applyRewrite,
   approveStory,
   auditEvidence,
   confirmCriterion,
+  criteriaGenerationMutationKey,
   criteriaPayload,
   dismissRewrite,
   evaluateStory,
   evaluationMutationKey,
+  evidenceAuditMutationKey,
   formatScore,
   generateCriteria,
   getDismissedRewrites,
@@ -92,7 +94,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
   const { data: structuralIssues = [] } = useStructuralValidation(storyId);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
-  const evaluatingIds = useEvaluatingStoryIds(project.id);
+  const aiBusyIds = useAiBusyStoryIds(project.id);
 
   const [isEditing, setIsEditing] = useState(false);
   const [comoInput, setComoInput] = useState('');
@@ -103,8 +105,6 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const [newRuleCriterion, setNewRuleCriterion] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isApplyingRewrite, setIsApplyingRewrite] = useState(false);
-  const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
-  const [isAuditing, setIsAuditing] = useState(false);
   const [comparedVersion, setComparedVersion] = useState<number | null>(null);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
   const [dismissedRewrites, setDismissedRewrites] = useState(getDismissedRewrites);
@@ -137,6 +137,38 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     },
   });
   const isAnalyzing = useIsMutating({ mutationKey: evaluationMutationKey(storyId) }) > 0;
+
+  // Geração de critérios e auditoria como mutações com chave: a US mostra o carregamento em qualquer tela
+  // (useAiBusyStoryIds) e o resultado chega mesmo se o usuário sair desta tela antes do fim.
+  const criteriaGeneration = useMutation({
+    mutationKey: criteriaGenerationMutationKey(storyId),
+    mutationFn: (criterionIds?: number[]) => generateCriteria(storyId, criterionIds),
+    onSuccess: async (result) => {
+      await refreshStory();
+      if (result.proposta_criterios_id) {
+        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
+        return;
+      }
+      const total = result.criterios_aceitacao.length;
+      storyToast(
+        total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
+        total > 0 ? 'auto_awesome' : 'info'
+      );
+    },
+    onError: (e) => storyToast(errorMessage(e), 'error'),
+  });
+  const isGeneratingCriteria = useIsMutating({ mutationKey: criteriaGenerationMutationKey(storyId) }) > 0;
+
+  const evidenceAudit = useMutation({
+    mutationKey: evidenceAuditMutationKey(storyId),
+    mutationFn: () => auditEvidence(storyId),
+    onSuccess: async () => {
+      await refreshStory();
+      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
+    },
+    onError: (e) => storyToast(errorMessage(e), 'error'),
+  });
+  const isAuditing = useIsMutating({ mutationKey: evidenceAuditMutationKey(storyId) }) > 0;
 
   const storySuggestions = suggestions.filter((s) => s.storyId === storyId);
   const index = Math.min(suggestionIndex, Math.max(0, storySuggestions.length - 1));
@@ -281,40 +313,14 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const handleGenerateCriteria = async (criterionIds?: number[]) => {
     const replacesValid = !criterionIds && outdatedCount === 0 && story.criteria.length > 0;
     if (replacesValid && !window.confirm('Os critérios atuais serão substituídos pelos gerados pela IA. A versão anterior fica no histórico. Continuar?')) return;
-    setIsGeneratingCriteria(true);
     storyToast('Gerando critérios de aceitação a partir das evidências...', 'sync');
-    try {
-      const result = await generateCriteria(storyId, criterionIds);
-      await refreshStory();
-      if (result.proposta_criterios_id) {
-        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
-        return;
-      }
-      const total = result.criterios_aceitacao.length;
-      storyToast(
-        total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
-        total > 0 ? 'auto_awesome' : 'info'
-      );
-    } catch (e) {
-      storyToast(errorMessage(e), 'error');
-    } finally {
-      setIsGeneratingCriteria(false);
-    }
+    criteriaGeneration.mutate(criterionIds);
   };
 
   // Auditoria semântica: avalia se os trechos sustentam cada componente e cada critério; não altera nada.
-  const handleAudit = async () => {
-    setIsAuditing(true);
+  const handleAudit = () => {
     storyToast('Auditando as evidências da User Story...', 'sync');
-    try {
-      await auditEvidence(storyId);
-      await refreshStory();
-      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
-    } catch (e) {
-      storyToast(errorMessage(e), 'error');
-    } finally {
-      setIsAuditing(false);
-    }
+    evidenceAudit.mutate();
   };
 
   const handleConfirmCriterion = (criterionId: number) =>
@@ -364,7 +370,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <SuggestionIndicator count={recommendationCount} loading={evaluatingIds.has(storyId)} />
+                  <SuggestionIndicator count={recommendationCount} loading={aiBusyIds.has(storyId)} />
                   <span data-testid="story-status" className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
                     story.status === 'Aprovada' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : story.status === 'Desaprovada' ? 'bg-error-container text-on-error-container' : 'bg-primary-fixed text-on-primary-fixed'
                   }`}>
