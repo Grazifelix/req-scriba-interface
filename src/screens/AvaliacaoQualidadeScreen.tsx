@@ -38,7 +38,7 @@ import { VersionComparisonPanel } from '../components/VersionComparisonPanel.tsx
 import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { SourceGapsCard } from '../components/SourceGapsCard.tsx';
 import { StoryText } from '../components/StoryText.tsx';
-import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
+import { SuggestionPanel, splitSuggestionParts } from '../components/SuggestionPanel.tsx';
 import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
 import { HeuristicCategory, HeuristicItem, Project, ScreenType, ShowToast, TestCriterion } from '../types.ts';
 
@@ -102,6 +102,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const [newRuleTitle, setNewRuleTitle] = useState('');
   const [newRuleCriterion, setNewRuleCriterion] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isApplyingRewrite, setIsApplyingRewrite] = useState(false);
   const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
   const [comparedVersion, setComparedVersion] = useState<number | null>(null);
@@ -193,10 +194,17 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   // Reescrita da avaliação QUS ("Sugestão de Melhoria de Texto"): a sugestão vira a versão atual e os 13 critérios
   // são reavaliados. Reescrita que divide a história: a 1ª parte fica nesta User Story e as demais viram novas.
   const handleApplyRewrite = async () => {
+    // Aviso imediato: na divisão a API chama o LLM para os critérios de cada parte, o que pode demorar.
+    const splits = splitSuggestionParts(rewrite).length > 1;
+    storyToast(
+      splits ? 'Aplicando a sugestão e gerando os critérios das novas User Stories...' : 'Aplicando a sugestão...',
+      'sync'
+    );
     let createdCodes: string[] = [];
+    setIsApplyingRewrite(true);
     const applied = await runChange(async () => {
       createdCodes = await applyRewrite(storyId, rewrite ?? '');
-    });
+    }).finally(() => setIsApplyingRewrite(false));
     if (!applied) return;
     const created = createdCodes.length ? ` Criadas: ${createdCodes.join(', ')}.` : '';
     storyToast(`Sugestão aplicada.${created} Reavaliando os 13 critérios...`, 'sync');
@@ -511,6 +519,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
           suggestionText={rewrite}
           notice="Reescrita sugerida pela avaliação de qualidade."
           busy={isBusy}
+          applying={isApplyingRewrite}
           onApply={handleApplyRewrite}
           onReject={handleRejectRewrite}
         />
