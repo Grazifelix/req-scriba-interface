@@ -31,20 +31,41 @@ import {
   rejectSuggestion,
   suggestionsKey,
   usePendingSuggestions,
+  useStoryProposalHistory,
   useSuggestion,
 } from '../api/suggestions.ts';
 import { AcceptanceCriteriaCard } from '../components/AcceptanceCriteriaCard.tsx';
 import { EvidenceAuditPanel } from '../components/EvidenceAuditPanel.tsx';
 import { ImpactProposalPanel } from '../components/ImpactProposalPanel.tsx';
+import { ProposalHistoryEntry } from '../components/ProposalHistoryEntry.tsx';
 import { VersionComparisonPanel } from '../components/VersionComparisonPanel.tsx';
 import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { SourceGapsCard } from '../components/SourceGapsCard.tsx';
 import { StoryText } from '../components/StoryText.tsx';
 import { SuggestionPanel, splitSuggestionParts } from '../components/SuggestionPanel.tsx';
 import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
-import { HeuristicCategory, HeuristicItem, Project, ScreenType, ShowToast, TestCriterion } from '../types.ts';
+import {
+  HeuristicCategory, HeuristicItem, Project, ProposalHistoryItem, ScreenType, ShowToast, StoryVersion, TestCriterion,
+} from '../types.ts';
 
 const TOTAL_CRITERIA = 13;
+
+type HistoryEntry =
+  | { kind: 'version'; at: string; version: StoryVersion }
+  | { kind: 'proposal'; at: string; event: 'created' | 'decided'; proposal: ProposalHistoryItem };
+
+// Histórico da User Story: versões e propostas das novas fontes (recebimento e decisão), da mais recente à mais antiga.
+const buildHistory = (versions: StoryVersion[], proposals: ProposalHistoryItem[]): HistoryEntry[] => {
+  const entries: HistoryEntry[] = versions.map((version) => ({ kind: 'version', at: version.createdAt, version }));
+  for (const proposal of proposals) {
+    // A nova necessidade que criou a User Story nasceu antes dela: só a decisão entra no histórico.
+    if (!proposal.createdThisStory) entries.push({ kind: 'proposal', at: proposal.createdAt, event: 'created', proposal });
+    if (proposal.status !== 'pendente' && proposal.decidedAt) {
+      entries.push({ kind: 'proposal', at: proposal.decidedAt, event: 'decided', proposal });
+    }
+  }
+  return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+};
 
 const HEURISTIC_COLUMNS: Array<{ category: HeuristicCategory; icon: string; color: string }> = [
   { category: '1. Estrutura do Texto', icon: 'spellcheck', color: 'text-primary' },
@@ -94,6 +115,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
   const { data: structuralIssues = [] } = useStructuralValidation(storyId);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
+  const { data: proposalHistory = [] } = useStoryProposalHistory(project.id, storyId);
   const aiBusyIds = useAiBusyStoryIds(project.id);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -601,12 +623,17 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
             </div>
             <div>
               <h2 className="text-base font-bold text-on-surface">Histórico de Versões</h2>
-              <p className="text-xs text-on-surface-variant">Acompanhe as mudanças feitas nesta tarefa ao longo do tempo</p>
+              <p className="text-xs text-on-surface-variant">Acompanhe as mudanças e as propostas das novas fontes ao longo do tempo</p>
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
-            {story.versions.map((ver) => (
+            {buildHistory(story.versions, proposalHistory).map((entry) => {
+              if (entry.kind === 'proposal') {
+                return <ProposalHistoryEntry key={`p${entry.proposal.id}-${entry.event}`} proposal={entry.proposal} event={entry.event} />;
+              }
+              const ver = entry.version;
+              return (
               <div key={ver.version} data-testid="version" className={`bg-white rounded-xl p-4 border flex flex-col gap-2 shadow-xs ${ver.isCurrent ? 'border-primary/30' : 'border-outline-variant/30'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -644,7 +671,8 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 )}
                 {comparedVersion === ver.number && <VersionComparisonPanel storyId={storyId} from={ver.number - 1} to={ver.number} />}
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
