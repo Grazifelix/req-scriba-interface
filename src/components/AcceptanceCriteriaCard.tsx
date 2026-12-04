@@ -275,10 +275,11 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
 }) => {
   const auditOf = (c: TestCriterion) => (c.criterionId != null ? audits?.[c.criterionId] : undefined);
   const outdatedCount = criteria.filter((c) => c.outdated).length;
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <section aria-labelledby="criteria-title" aria-busy={generating} className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-surface-container">
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${collapsed ? '' : 'pb-2 border-b border-surface-container'}`}>
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
             <span className="material-symbols-outlined text-[20px]">checklist</span>
@@ -312,11 +313,24 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
             <span className="material-symbols-outlined text-[18px]">add</span>
             <span>Adicionar Critério</span>
           </button>
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            type="button"
+            aria-expanded={!collapsed}
+            aria-controls="criteria-body"
+            aria-label={collapsed ? 'Expandir' : 'Recolher'}
+            title={collapsed ? 'Expandir' : 'Recolher'}
+            className="p-1.5 rounded-lg hover:bg-surface-container text-secondary flex items-center border border-surface-container transition-colors shadow-xs cursor-pointer"
+          >
+            <span className={`material-symbols-outlined text-[18px] transition-transform ${collapsed ? '' : 'rotate-180'}`}>expand_more</span>
+          </button>
         </div>
       </div>
 
       <div role="status" aria-live="polite" className="sr-only">{generating ? 'Gerando critérios.' : ''}</div>
 
+      {!collapsed && (
+      <div id="criteria-body" className="flex flex-col gap-4">
       {gaps.length > 0 && criteria.length > 0 && (
         <div data-testid="criteria-gaps" className="p-3 bg-[#fffbeb] border border-[#fcd34d] rounded-lg flex items-start gap-2">
           <span className="material-symbols-outlined text-[18px] text-[#d97706]">info</span>
@@ -349,6 +363,8 @@ export const AcceptanceCriteriaCard: React.FC<AcceptanceCriteriaCardProps> = ({
             />
           ))}
         </ol>
+      )}
+      </div>
       )}
     </section>
   );
