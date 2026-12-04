@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AffectedCriterion, ImpactConflict, Suggestion } from '../types.ts';
+import { AffectedCriterion, ImpactConflict, ProposalHistoryItem, Suggestion } from '../types.ts';
 import { ApiError, apiRequest } from './client.ts';
 import type { components } from './schema';
 import { toAudioEvidence, toDocumentEvidence } from './stories.ts';
@@ -116,6 +116,47 @@ export const usePendingSuggestions = (projectId: string) =>
       (await apiRequest<SuggestionList>(`/projetos/${projectId}/sugestoes-atualizacao?status=pendente`)).itens.map(
         toSuggestion
       ),
+  });
+
+type DecisionOut = {
+  criado_em: string;
+  decidido_por?: string | null;
+  decidido_em?: string | null;
+  motivo_decisao?: string | null;
+  fontes?: string[];
+};
+
+const toProposalHistory = (s: SuggestionOut, storyId: string): ProposalHistoryItem => {
+  const d = s as SuggestionOut & DecisionOut;
+  const sources = [...(s.fontes_audio ?? []), ...(s.fontes_documentos ?? [])]
+    .map((e) => String((e as { nome_arquivo?: string }).nome_arquivo ?? ''))
+    .filter(Boolean);
+  return {
+    id: String(s.id),
+    typeLabel: CATEGORY_LABELS[s.tipo] ?? s.tipo_rotulo,
+    isCriteriaReview: s.tipo === 'revisao_criterios',
+    justification: s.justificativa,
+    proposedText: String((s.conteudo_proposto as { historia?: string }).historia ?? ''),
+    sources: [...new Set(sources)],
+    createdAt: d.criado_em,
+    status: s.status as ProposalHistoryItem['status'],
+    decidedBy: d.decidido_por ?? null,
+    decidedAt: d.decidido_em ?? null,
+    reason: d.motivo_decisao ?? null,
+    appliedVersion: s.versao_aplicada,
+    createdThisStory: s.historia_id === null && String(s.historia_criada_id) === storyId,
+  };
+};
+
+// Histórico das propostas de uma User Story (pendentes e decididas), inclusive a nova necessidade que a criou.
+// A chave começa com `suggestionsKey`: invalidar as sugestões do projeto atualiza este histórico também.
+export const useStoryProposalHistory = (projectId: string, storyId: string) =>
+  useQuery({
+    queryKey: [...suggestionsKey(projectId), 'historico', storyId],
+    queryFn: async () =>
+      (await apiRequest<SuggestionList>(`/projetos/${projectId}/sugestoes-atualizacao`)).itens
+        .filter((s) => String(s.historia_id) === storyId || (s.historia_id === null && String(s.historia_criada_id) === storyId))
+        .map((s) => toProposalHistory(s, storyId)),
   });
 
 export const useSuggestion = (suggestionId: string | null) =>

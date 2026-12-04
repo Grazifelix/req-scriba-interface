@@ -140,6 +140,7 @@ const toVersions = (s: StoryOut): StoryVersion[] =>
       isAi: v.originada_por_ia,
       author: v.responsavel,
       timestamp: new Date(v.data_hora).toLocaleString('pt-BR'),
+      createdAt: v.data_hora,
       text: v.historia ?? '',
       isCurrent: v.numero === s.versao_atual,
     }));

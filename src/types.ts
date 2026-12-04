@@ -110,8 +110,29 @@ export interface StoryVersion {
   isAi: boolean;
   author: string;
   timestamp: string;
+  /** Data ISO da versão: ordena o histórico junto com as propostas das novas fontes. */
+  createdAt: string;
   text: string;
   isCurrent: boolean;
+}
+
+/** Proposta das novas fontes (ou de critérios) ligada a uma User Story, com a decisão do analista. */
+export interface ProposalHistoryItem {
+  id: string;
+  typeLabel: string;
+  isCriteriaReview: boolean;
+  justification: string;
+  proposedText: string;
+  sources: string[];
+  createdAt: string;
+  status: 'pendente' | 'aprovada' | 'rejeitada' | 'cancelada';
+  decidedBy: string | null;
+  decidedAt: string | null;
+  reason: string | null;
+  /** Versão da User Story criada ao aprovar; nula quando a aprovação só vinculou evidências. */
+  appliedVersion: number | null;
+  /** A proposta era uma nova necessidade e criou esta User Story. */
+  createdThisStory: boolean;
 }
 
 export interface AudioEvidence {
