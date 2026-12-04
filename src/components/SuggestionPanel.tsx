@@ -5,6 +5,13 @@ import { StoryText } from './StoryText.tsx';
 const SPLIT_MARKER =
   /\bH\d+\s*:\s*|(?:(?<=[;.])\s+|\s*\n\s*)(?=como\s[^,;.]+,\s*(?:eu\s+)?(?:quero|gostaria|preciso|desejo)\b)/i;
 
+// Partes de uma reescrita que divide a história ("H1: Como …; H2: Como …"); uma só parte quando não divide.
+export const splitSuggestionParts = (text: string | null): string[] =>
+  (text ?? '')
+    .split(SPLIT_MARKER)
+    .map((part) => part.trim().replace(/;$/, '').trim())
+    .filter(Boolean);
+
 interface SuggestionPanelProps {
   currentLabel?: string;
   currentText: string;
@@ -12,6 +19,8 @@ interface SuggestionPanelProps {
   notice?: string;
   changedFields?: string[];
   busy: boolean;
+  /** A sugestão está sendo aplicada: o botão mostra um spinner com "Aplicando…". */
+  applying?: boolean;
   position?: { index: number; total: number; onPrevious: () => void; onNext: () => void };
   applyLabel?: string;
   onApply: () => void;
@@ -25,6 +34,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
   notice,
   changedFields = [],
   busy,
+  applying = false,
   position,
   applyLabel = 'Aplicar Sugestão',
   onApply,
@@ -32,10 +42,7 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
 }) => {
   const hasSuggestion = suggestionText !== null;
   // Reescrita da avaliação que divide a história: "H1: Como …; H2: Como …".
-  const splitParts = (suggestionText ?? '')
-    .split(SPLIT_MARKER)
-    .map((part) => part.trim().replace(/;$/, '').trim())
-    .filter(Boolean);
+  const splitParts = splitSuggestionParts(suggestionText);
 
   return (
     <section className="bg-white rounded-xl p-6 shadow-xs border border-surface-container flex flex-col gap-4">
@@ -90,8 +97,12 @@ export const SuggestionPanel: React.FC<SuggestionPanelProps> = ({
             type="button"
             className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">check</span>
-            <span>{applyLabel}</span>
+            {applying ? (
+              <span className="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            ) : (
+              <span className="material-symbols-outlined text-[18px]">check</span>
+            )}
+            <span>{applying ? 'Aplicando…' : applyLabel}</span>
           </button>
         </div>
       </div>

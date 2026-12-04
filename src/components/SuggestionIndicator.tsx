@@ -2,7 +2,7 @@ import React from 'react';
 
 interface SuggestionIndicatorProps {
   count: number;
-  /** A US está sendo avaliada: as estrelas viram um ícone de carregamento. */
+  /** A IA está trabalhando na US (avaliação, critérios ou auditoria): as estrelas viram um ícone de carregamento. */
   loading?: boolean;
 }
 
@@ -10,7 +10,7 @@ interface SuggestionIndicatorProps {
 export const SuggestionIndicator: React.FC<SuggestionIndicatorProps> = ({ count, loading = false }) => {
   if (!loading && count <= 0) return null;
   const label = loading
-    ? 'User Story em análise'
+    ? 'IA trabalhando nesta User Story'
     : count === 1
       ? '1 recomendação aguardando avaliação'
       : `${count} recomendações aguardando avaliação`;

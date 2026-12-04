@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
-import { isJobActive, startEvidenceAudit, startQualityEvaluation, useEvaluatingStoryIds, useJobs } from '../api/jobs.ts';
+import { isJobActive, startEvidenceAudit, startQualityEvaluation, useAiBusyStoryIds, useJobs } from '../api/jobs.ts';
 import { formatScore, getDismissedRewrites, pendingRewrite, useStories } from '../api/stories.ts';
 import { usePendingSuggestions } from '../api/suggestions.ts';
 import { StoryText } from '../components/StoryText.tsx';
@@ -51,7 +51,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const { data: stories = [], isPending, error } = useStories(project.id);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
-  const evaluatingIds = useEvaluatingStoryIds(project.id);
+  const aiBusyIds = useAiBusyStoryIds(project.id);
   const newRequirements = suggestions.filter((s) => s.storyId === null);
   const suggestionCountByStory = suggestions.reduce<Record<string, number>>((acc, s) => {
     if (s.storyId !== null) acc[s.storyId] = (acc[s.storyId] ?? 0) + 1;
@@ -284,7 +284,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                   <div className="flex items-center gap-1.5">
-                    <SuggestionIndicator count={recommendationCount(story)} loading={evaluatingIds.has(story.id)} />
+                    <SuggestionIndicator count={recommendationCount(story)} loading={aiBusyIds.has(story.id)} />
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border ${STATUS_BADGES[story.status].className}`}>
                       <span className="material-symbols-outlined text-[14px]">{STATUS_BADGES[story.status].icon}</span>
                       {story.status}

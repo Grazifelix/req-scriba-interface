@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
-import { useEvaluatingStoryIds } from '../api/jobs.ts';
+import { useAiBusyStoryIds } from '../api/jobs.ts';
 import { PROJECTS_QUERY_KEY } from '../api/projects.ts';
 import {
   applyRewrite,
   approveStory,
   auditEvidence,
   confirmCriterion,
+  criteriaGenerationMutationKey,
   criteriaPayload,
   dismissRewrite,
   evaluateStory,
   evaluationMutationKey,
+  evidenceAuditMutationKey,
   formatScore,
   generateCriteria,
   getDismissedRewrites,
@@ -38,7 +40,7 @@ import { VersionComparisonPanel } from '../components/VersionComparisonPanel.tsx
 import { SourceEvidenceList } from '../components/SourceEvidenceList.tsx';
 import { SourceGapsCard } from '../components/SourceGapsCard.tsx';
 import { StoryText } from '../components/StoryText.tsx';
-import { SuggestionPanel } from '../components/SuggestionPanel.tsx';
+import { SuggestionPanel, splitSuggestionParts } from '../components/SuggestionPanel.tsx';
 import { SuggestionIndicator } from '../components/SuggestionIndicator.tsx';
 import { HeuristicCategory, HeuristicItem, Project, ScreenType, ShowToast, TestCriterion } from '../types.ts';
 
@@ -92,7 +94,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     showToast(msg, icon, story ? { id: storyId, code: story.code, projectId: project.id } : undefined);
   const { data: structuralIssues = [] } = useStructuralValidation(storyId);
   const { data: suggestions = [] } = usePendingSuggestions(project.id);
-  const evaluatingIds = useEvaluatingStoryIds(project.id);
+  const aiBusyIds = useAiBusyStoryIds(project.id);
 
   const [isEditing, setIsEditing] = useState(false);
   const [comoInput, setComoInput] = useState('');
@@ -102,8 +104,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const [newRuleTitle, setNewRuleTitle] = useState('');
   const [newRuleCriterion, setNewRuleCriterion] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
-  const [isAuditing, setIsAuditing] = useState(false);
+  const [isApplyingRewrite, setIsApplyingRewrite] = useState(false);
   const [comparedVersion, setComparedVersion] = useState<number | null>(null);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
   const [dismissedRewrites, setDismissedRewrites] = useState(getDismissedRewrites);
@@ -136,6 +137,38 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
     },
   });
   const isAnalyzing = useIsMutating({ mutationKey: evaluationMutationKey(storyId) }) > 0;
+
+  // Geração de critérios e auditoria como mutações com chave: a US mostra o carregamento em qualquer tela
+  // (useAiBusyStoryIds) e o resultado chega mesmo se o usuário sair desta tela antes do fim.
+  const criteriaGeneration = useMutation({
+    mutationKey: criteriaGenerationMutationKey(storyId),
+    mutationFn: (criterionIds?: number[]) => generateCriteria(storyId, criterionIds),
+    onSuccess: async (result) => {
+      await refreshStory();
+      if (result.proposta_criterios_id) {
+        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
+        return;
+      }
+      const total = result.criterios_aceitacao.length;
+      storyToast(
+        total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
+        total > 0 ? 'auto_awesome' : 'info'
+      );
+    },
+    onError: (e) => storyToast(errorMessage(e), 'error'),
+  });
+  const isGeneratingCriteria = useIsMutating({ mutationKey: criteriaGenerationMutationKey(storyId) }) > 0;
+
+  const evidenceAudit = useMutation({
+    mutationKey: evidenceAuditMutationKey(storyId),
+    mutationFn: () => auditEvidence(storyId),
+    onSuccess: async () => {
+      await refreshStory();
+      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
+    },
+    onError: (e) => storyToast(errorMessage(e), 'error'),
+  });
+  const isAuditing = useIsMutating({ mutationKey: evidenceAuditMutationKey(storyId) }) > 0;
 
   const storySuggestions = suggestions.filter((s) => s.storyId === storyId);
   const index = Math.min(suggestionIndex, Math.max(0, storySuggestions.length - 1));
@@ -193,10 +226,17 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   // Reescrita da avaliação QUS ("Sugestão de Melhoria de Texto"): a sugestão vira a versão atual e os 13 critérios
   // são reavaliados. Reescrita que divide a história: a 1ª parte fica nesta User Story e as demais viram novas.
   const handleApplyRewrite = async () => {
+    // Aviso imediato: na divisão a API chama o LLM para os critérios de cada parte, o que pode demorar.
+    const splits = splitSuggestionParts(rewrite).length > 1;
+    storyToast(
+      splits ? 'Aplicando a sugestão e gerando os critérios das novas User Stories...' : 'Aplicando a sugestão...',
+      'sync'
+    );
     let createdCodes: string[] = [];
+    setIsApplyingRewrite(true);
     const applied = await runChange(async () => {
       createdCodes = await applyRewrite(storyId, rewrite ?? '');
-    });
+    }).finally(() => setIsApplyingRewrite(false));
     if (!applied) return;
     const created = createdCodes.length ? ` Criadas: ${createdCodes.join(', ')}.` : '';
     storyToast(`Sugestão aplicada.${created} Reavaliando os 13 critérios...`, 'sync');
@@ -273,40 +313,14 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
   const handleGenerateCriteria = async (criterionIds?: number[]) => {
     const replacesValid = !criterionIds && outdatedCount === 0 && story.criteria.length > 0;
     if (replacesValid && !window.confirm('Os critérios atuais serão substituídos pelos gerados pela IA. A versão anterior fica no histórico. Continuar?')) return;
-    setIsGeneratingCriteria(true);
     storyToast('Gerando critérios de aceitação a partir das evidências...', 'sync');
-    try {
-      const result = await generateCriteria(storyId, criterionIds);
-      await refreshStory();
-      if (result.proposta_criterios_id) {
-        storyToast('User Story aprovada: os novos critérios viraram uma proposta para você revisar.', 'rule');
-        return;
-      }
-      const total = result.criterios_aceitacao.length;
-      storyToast(
-        total > 0 ? `${total} critério(s) de aceitação vigente(s).` : 'As fontes não trazem base para critérios; veja as lacunas registradas.',
-        total > 0 ? 'auto_awesome' : 'info'
-      );
-    } catch (e) {
-      storyToast(errorMessage(e), 'error');
-    } finally {
-      setIsGeneratingCriteria(false);
-    }
+    criteriaGeneration.mutate(criterionIds);
   };
 
   // Auditoria semântica: avalia se os trechos sustentam cada componente e cada critério; não altera nada.
-  const handleAudit = async () => {
-    setIsAuditing(true);
+  const handleAudit = () => {
     storyToast('Auditando as evidências da User Story...', 'sync');
-    try {
-      await auditEvidence(storyId);
-      await refreshStory();
-      storyToast('Auditoria concluída. Revise os itens sinalizados.', 'fact_check');
-    } catch (e) {
-      storyToast(errorMessage(e), 'error');
-    } finally {
-      setIsAuditing(false);
-    }
+    evidenceAudit.mutate();
   };
 
   const handleConfirmCriterion = (criterionId: number) =>
@@ -356,7 +370,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <SuggestionIndicator count={recommendationCount} loading={evaluatingIds.has(storyId)} />
+                  <SuggestionIndicator count={recommendationCount} loading={aiBusyIds.has(storyId)} />
                   <span data-testid="story-status" className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
                     story.status === 'Aprovada' ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant' : story.status === 'Desaprovada' ? 'bg-error-container text-on-error-container' : 'bg-primary-fixed text-on-primary-fixed'
                   }`}>
@@ -511,6 +525,7 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
           suggestionText={rewrite}
           notice="Reescrita sugerida pela avaliação de qualidade."
           busy={isBusy}
+          applying={isApplyingRewrite}
           onApply={handleApplyRewrite}
           onReject={handleRejectRewrite}
         />

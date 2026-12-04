@@ -1,7 +1,7 @@
 import { QueryClient, useMutationState, useQuery } from '@tanstack/react-query';
 import { Job, JobStage, JobStatus, JobType } from '../types.ts';
 import { apiRequest } from './client.ts';
-import { useStories } from './stories.ts';
+import { AI_STORY_MUTATIONS, useStories } from './stories.ts';
 import type { components } from './schema';
 
 type JobOut = components['schemas']['JobOut'];
@@ -81,22 +81,35 @@ export const useJobs = (projectId: string) =>
     refetchInterval: (query) => (query.state.data?.some(isJobActive) ? POLL_INTERVAL_MS : false),
   });
 
-// US em avaliação de qualidade agora: avaliação individual em andamento (mutação ['avaliar', id])
-// ou incluída num job de avaliação em lote ainda ativo e ainda sem nota. O lote é oferecido para
-// histórias recém-geradas (sem nota): cada uma sai do carregamento assim que sua nota aparece,
-// sem esperar o fim do lote. Enquanto o lote roda, a lista de histórias é recarregada.
-export const useEvaluatingStoryIds = (projectId: string): Set<string> => {
+// US com a IA trabalhando agora: avaliação de qualidade, geração de critérios ou auditoria das evidências
+// individuais em andamento (mutações de AI_STORY_MUTATIONS), incluída num job de auditoria em lote ativo, ou num job
+// de avaliação em lote ainda
+// ativo e ainda sem nota. O lote é oferecido para histórias recém-geradas (sem nota): cada uma sai do
+// carregamento assim que sua nota aparece, sem esperar o fim do lote. Enquanto o lote roda, a lista é recarregada.
+export const useAiBusyStoryIds = (projectId: string): Set<string> => {
   const { data: jobs = [] } = useJobs(projectId);
   const batchIds = jobs
     .filter((job) => job.type === 'avaliacao_qualidade' && isJobActive(job))
     .flatMap((job) => job.storyIds.map(String));
   const { data: stories = [] } = useStories(projectId, batchIds.length > 0 ? POLL_INTERVAL_MS : false);
   const scored = new Set(stories.filter((s) => s.qualityScore !== null).map((s) => s.id));
+  // Auditoria das evidências em lote: a API só grava ao fim do job, então todas as US do lote ficam em
+  // carregamento até ele terminar. Lote sem ids = todas as histórias ativas, exceto as desaprovadas (como na API).
+  const auditIds = jobs
+    .filter((job) => job.type === 'auditoria_evidencias' && isJobActive(job))
+    .flatMap((job) =>
+      job.storyIds.length > 0
+        ? job.storyIds.map(String)
+        : stories.filter((s) => s.status !== 'Desaprovada').map((s) => s.id)
+    );
   const single = useMutationState({
-    filters: { mutationKey: ['avaliar'], status: 'pending' },
+    filters: {
+      status: 'pending',
+      predicate: (mutation) => AI_STORY_MUTATIONS.includes(String(mutation.options.mutationKey?.[0])),
+    },
     select: (mutation) => String(mutation.options.mutationKey?.[1] ?? ''),
   });
-  return new Set([...single, ...batchIds.filter((id) => !scored.has(id))]);
+  return new Set([...single, ...batchIds.filter((id) => !scored.has(id)), ...auditIds]);
 };
 
 const startJob = async (queryClient: QueryClient, projectId: string, path: string, body: object): Promise<void> => {
