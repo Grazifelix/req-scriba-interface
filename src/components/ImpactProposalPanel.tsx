@@ -121,6 +121,13 @@ export const ImpactProposalPanel: React.FC<ImpactProposalPanelProps> = ({
         </p>
       )}
 
+      {!textChanges && (
+        <p className="text-xs text-on-surface-variant bg-surface-container-low rounded-lg p-3 border border-surface-container flex items-center gap-1.5">
+          <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
+          <span>{NO_TEXT_CHANGE[type]}</span>
+        </p>
+      )}
+
       <p className="text-xs text-on-surface"><span className="font-semibold">Justificativa da IA:</span> {justification}</p>
       {reclassifiedFrom && (
         <p className="text-[11px] text-on-surface-variant">
@@ -128,7 +135,7 @@ export const ImpactProposalPanel: React.FC<ImpactProposalPanelProps> = ({
         </p>
       )}
 
-      {textChanges ? (
+      {textChanges && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-surface-container-low rounded-xl p-4 border border-surface-container flex flex-col gap-2">
             <span className="text-[11px] text-outline font-semibold uppercase tracking-wider">Versão atual</span>
@@ -144,8 +151,6 @@ export const ImpactProposalPanel: React.FC<ImpactProposalPanelProps> = ({
             )}
           </div>
         </div>
-      ) : (
-        <p className="text-xs text-on-surface-variant bg-surface-container-low rounded-lg p-3 border border-surface-container">{NO_TEXT_CHANGE[type]}</p>
       )}
 
       {affectedCriteria.length > 0 && (
