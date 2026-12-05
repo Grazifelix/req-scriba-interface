@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client.ts';
-import { isJobActive, startEvidenceAudit, startQualityEvaluation, useAiBusyStoryIds, useJobs } from '../api/jobs.ts';
+import {
+  activeGenerationPreview,
+  isJobActive,
+  startEvidenceAudit,
+  startQualityEvaluation,
+  useAiBusyStoryIds,
+  useJobs,
+} from '../api/jobs.ts';
 import { formatScore, getDismissedRewrites, pendingRewrite, useStories } from '../api/stories.ts';
 import { usePendingSuggestions } from '../api/suggestions.ts';
 import { StoryText } from '../components/StoryText.tsx';
@@ -94,6 +101,11 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
     const matchesSearch = [s.title, s.summary, s.code].some((text) => text.toLowerCase().includes(search));
     return matchesFilter && matchesSearch;
   });
+  // Prévia da geração em andamento: só em "Todos os Status" (ainda não tem status) e fora das contagens.
+  const previewStories =
+    activeFilter === 'todos'
+      ? activeGenerationPreview(jobs).filter((p) => [p.title, p.text].some((text) => text.toLowerCase().includes(search)))
+      : [];
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
@@ -266,6 +278,25 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               </div>
             ))}
 
+            {previewStories.map((preview, index) => (
+              <div
+                key={`previa-${index}`}
+                data-testid="story-preview"
+                title="Prévia: a IA ainda está escrevendo. A história entra no backlog, com código e status, quando a geração terminar."
+                className="p-4 rounded-xl bg-white shadow-xs border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                  <div className={`min-w-16 px-2 shrink-0 flex items-center justify-center py-1 rounded text-xs font-bold font-mono ${ID_BADGES['Em revisão']}`}>
+                    (prévia)
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-bold text-on-surface truncate">{preview.title}</h4>
+                    <p className="text-xs text-on-surface-variant truncate mt-0.5"><StoryText text={preview.text} /></p>
+                  </div>
+                </div>
+              </div>
+            ))}
+
             {filteredStories.map((story) => (
               <div
                 key={story.id}
@@ -301,7 +332,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               </div>
             ))}
 
-            {!isPending && !error && totalCount === 0 && newRequirements.length === 0 && (
+            {!isPending && !error && totalCount === 0 && newRequirements.length === 0 && previewStories.length === 0 && (
               <div className="p-8 text-center bg-white border border-outline-variant/30 rounded-xl text-xs text-on-surface-variant flex flex-col items-center gap-3">
                 <span>
                   {hasSources
@@ -317,7 +348,7 @@ export const VisaoGeralScreen: React.FC<VisaoGeralScreenProps> = ({
               </div>
             )}
 
-            {totalCount > 0 && filteredStories.length === 0 && (
+            {totalCount > 0 && filteredStories.length === 0 && previewStories.length === 0 && (
               <div className="p-8 text-center bg-white border border-outline-variant/30 rounded-xl text-xs text-on-surface-variant">
                 Nenhuma User Story encontrada para este filtro.
               </div>

@@ -1,5 +1,5 @@
 import { QueryClient, useMutationState, useQuery } from '@tanstack/react-query';
-import { Job, JobStage, JobStatus, JobType } from '../types.ts';
+import { Job, JobPreviewStory, JobStage, JobStatus, JobType } from '../types.ts';
 import { apiRequest } from './client.ts';
 import { AI_STORY_MUTATIONS, useStories } from './stories.ts';
 import type { components } from './schema';
@@ -12,6 +12,10 @@ const POLL_INTERVAL_MS = 3000;
 export const jobsKey = (projectId: string) => ['jobs', projectId];
 
 export const isJobActive = (job: Job): boolean => job.status === 'pendente' || job.status === 'processando';
+
+// Histórias que a IA já escreveu na geração em andamento (vazia sem geração ativa).
+export const activeGenerationPreview = (jobs: Job[]): JobPreviewStory[] =>
+  jobs.find((job) => job.type === 'geracao_historias' && isJobActive(job))?.preview ?? [];
 
 // Etapas do job de geração (backend: services/generation.py), na ordem em que rodam.
 export const GENERATION_STAGES: Record<string, string> = {
@@ -35,6 +39,10 @@ const toStage = (s: StageOut): JobStage => ({
   error: s.erro ?? null,
 });
 
+type PreviewStoryOut = { lote: number; titulo: string; historia: string };
+
+const toPreviewStory = (s: PreviewStoryOut): JobPreviewStory => ({ batch: s.lote, title: s.titulo, text: s.historia });
+
 const toJob = (j: JobOut): Job => {
   const params = j.parametros as { audio_ids?: number[]; documento_ids?: number[]; historia_ids?: number[] };
   const result = (j.resultado ?? {}) as {
@@ -45,6 +53,7 @@ const toJob = (j: JobOut): Job => {
     lotes_com_erro?: unknown[];
     falhas?: unknown[];
     etapas?: StageOut[];
+    previa?: { historias?: PreviewStoryOut[] };
     por_categoria?: Record<string, number>;
     criterios?: { falhas?: unknown[] };
   };
@@ -66,6 +75,7 @@ const toJob = (j: JobOut): Job => {
     resultMessage: result.mensagem ?? null,
     failureCount: (result.lotes_com_erro ?? result.falhas ?? []).length,
     stages: (result.etapas ?? []).map(toStage),
+    preview: (result.previa?.historias ?? []).map(toPreviewStory),
     categoryCounts: result.por_categoria ?? {},
     criteriaFailureCount: (result.criterios?.falhas ?? []).length,
   };
