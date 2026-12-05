@@ -311,6 +311,15 @@ export interface JobPreviewStory {
   text: string;
 }
 
+/** Item na prévia da análise das fontes (resultado.previa do job), sem código: a mescla com a análise anterior
+ * pode mudar FN/RN. */
+export interface JobPreviewAnalysisItem {
+  batch: number;
+  type: AnalysisItemType;
+  text: string;
+  complement: string | null;
+}
+
 /** Etapa do pipeline de geração (resultado.etapas do job), atualizada enquanto o job roda. */
 export interface JobStage {
   name: string;
@@ -364,6 +373,8 @@ export interface Job {
   stages: JobStage[];
   /** Geração em andamento: histórias que a IA já escreveu, antes da validação e da gravação. */
   preview: JobPreviewStory[];
+  /** Análise das fontes em andamento: itens que a IA já escreveu, antes da mescla e da gravação. */
+  analysisPreview: JobPreviewAnalysisItem[];
   /** Histórias gravadas sem critérios porque a etapa de critérios falhou para elas. */
   criteriaFailureCount: number;
 }
