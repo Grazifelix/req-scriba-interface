@@ -526,6 +526,16 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
           onConfirm={handleConfirmCriterion}
         />
 
+        <SuggestionPanel
+          currentText={story.summary}
+          suggestionText={rewrite}
+          notice="Reescrita sugerida pela avaliação de qualidade."
+          busy={isBusy}
+          applying={isApplyingRewrite}
+          onApply={handleApplyRewrite}
+          onReject={handleRejectRewrite}
+        />
+
         {updateSuggestion && (
           <ImpactProposalPanel
             suggestion={suggestionDetail ?? updateSuggestion}
@@ -541,16 +551,6 @@ export const AvaliacaoQualidadeScreen: React.FC<AvaliacaoQualidadeScreenProps> =
             onReject={handleRejectProposal}
           />
         )}
-
-        <SuggestionPanel
-          currentText={story.summary}
-          suggestionText={rewrite}
-          notice="Reescrita sugerida pela avaliação de qualidade."
-          busy={isBusy}
-          applying={isApplyingRewrite}
-          onApply={handleApplyRewrite}
-          onReject={handleRejectRewrite}
-        />
 
         <SourceGapsCard
           missingInfo={story.missingInfo}
