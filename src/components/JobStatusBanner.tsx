@@ -168,8 +168,8 @@ const SourcesLine: React.FC<{ audios: number; documents: number }> = ({ audios, 
     documents > 0 && `${documents} ${documents === 1 ? 'documento' : 'documentos'}`,
   ].filter(Boolean);
   return (
-    <div role="status" aria-live="polite" className="w-full bg-primary-fixed/30 border-b border-primary/20 px-4 py-2 text-xs font-medium text-on-surface flex items-center justify-center gap-2 text-center">
-      <span className="inline-block w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+    <div role="status" aria-live="polite" className="w-full bg-primary/80 border-b border-primary/40 px-4 py-2 text-xs font-medium text-on-primary flex items-center justify-center gap-2 text-center">
+      <span className="inline-block w-3.5 h-3.5 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
       <span>
         Processando {parts.join(' e ')}. A IA local pode levar alguns minutos; você pode continuar navegando.
       </span>
@@ -182,8 +182,8 @@ const StatusLine: React.FC<{ active?: Job; finished: Job | null; onDismiss: () =
     const stage = currentStage(active);
     const stale = Date.now() - new Date(active.createdAt).getTime() > STALE_AFTER_MS;
     return (
-      <div role="status" aria-live="polite" className="w-full bg-primary-fixed/30 border-b border-primary/20 px-4 py-2 text-xs font-medium text-on-surface flex items-center justify-center gap-2 text-center">
-        <span className="inline-block w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+      <div role="status" aria-live="polite" className="w-full bg-primary/80 border-b border-primary/40 px-4 py-2 text-xs font-medium text-on-primary flex items-center justify-center gap-2 text-center">
+        <span className="inline-block w-3.5 h-3.5 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
         <span>
           {active.typeLabel}: {active.statusLabel.toLowerCase()}.{stage && ` ${stage}`} A IA local pode levar alguns minutos; você pode continuar navegando.
           {stale && ' Este processo está demorando muito e pode ter sido interrompido se a API foi reiniciada.'}
