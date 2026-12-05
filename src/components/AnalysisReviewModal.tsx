@@ -28,7 +28,7 @@ interface Props {
   onStarted?: () => void;
 }
 
-interface Section {
+export interface Section {
   type: AnalysisItemType;
   title: string;
   hint: string;
@@ -36,7 +36,7 @@ interface Section {
   placeholder: string;
 }
 
-const SECTIONS: Section[] = [
+export const SECTIONS: Section[] = [
   { type: 'usuario', title: 'Usuários do sistema', hint: 'Papéis que vão usar o sistema. Viram o perfil das User Stories.', complementLabel: 'Descrição', placeholder: 'Ex.: coordenador pedagógico' },
   { type: 'requisito_negocio', title: 'Requisitos de negócio', hint: 'Metas e problemas que a solução resolve. Viram o benefício das User Stories.', complementLabel: null, placeholder: 'Ex.: reduzir o tempo de espera do cliente' },
   { type: 'funcionalidade', title: 'Funcionalidades', hint: 'O que o sistema deve permitir fazer. Cada uma vira uma ou mais User Stories.', complementLabel: 'Usuário', placeholder: 'Ex.: emitir o boletim da turma' },

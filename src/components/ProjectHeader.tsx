@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useLatestAnalysis } from '../api/analyses.ts';
-import { useJobs } from '../api/jobs.ts';
+import { activeSourceAnalysis, useJobs } from '../api/jobs.ts';
 import { useStories } from '../api/stories.ts';
 import { Project, ScreenType } from '../types.ts';
+import { AnalysisPreviewModal } from './AnalysisPreviewModal.tsx';
 import { AnalysisReviewModal } from './AnalysisReviewModal.tsx';
 
 interface ProjectHeaderProps {
@@ -13,6 +14,7 @@ interface ProjectHeaderProps {
 
 export const ProjectHeader: React.FC<ProjectHeaderProps> = ({ project, onNavigate, onNavigateHome }) => {
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const { data: analysis } = useLatestAnalysis(project.id);
   const { data: jobs = [] } = useJobs(project.id);
   const { data: stories = [] } = useStories(project.id);
@@ -22,6 +24,8 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({ project, onNavigat
     analysis && !analysis.reviewed && analysis.jobId
       ? jobs.find((j) => j.id === analysis.jobId && j.status === 'concluido')
       : undefined;
+  // Análise das fontes rodando: o botão abre a prévia dos itens que a IA já escreveu.
+  const runningAnalysis = activeSourceAnalysis(jobs);
 
   return (
     <section className="w-full bg-white border-b border-outline-variant/25 shadow-2xs">
@@ -71,26 +75,38 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({ project, onNavigat
           <div className="flex items-center gap-2 shrink-0 self-start md:self-center">
             <button
               type="button"
-              onClick={() => setIsAnalysisOpen(true)}
-              disabled={!analysis}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface hover:bg-surface-container border border-outline-variant/30 text-on-surface text-xs font-semibold transition-all shadow-2xs hover:shadow-xs disabled:opacity-50 cursor-pointer"
+              onClick={() => (runningAnalysis ? setIsPreviewOpen(true) : setIsAnalysisOpen(true))}
+              disabled={!analysis && !runningAnalysis}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all shadow-2xs hover:shadow-xs disabled:opacity-50 cursor-pointer ${
+                runningAnalysis
+                  ? 'bg-primary hover:bg-primary/90 border-primary text-white'
+                  : 'bg-surface hover:bg-surface-container border-outline-variant/30 text-on-surface'
+              }`}
               title={
-                analysis
-                  ? 'Ver e corrigir o entendimento do projeto gerado a partir das fontes'
-                  : 'Nenhuma análise ainda. Use "Analisar fontes" na aba de fontes.'
+                runningAnalysis
+                  ? 'Ver a prévia da análise das fontes enquanto a IA escreve'
+                  : analysis
+                    ? 'Ver e corrigir o entendimento do projeto gerado a partir das fontes'
+                    : 'Nenhuma análise ainda. Use "Analisar fontes" na aba de fontes.'
               }
             >
-              <span className="material-symbols-outlined text-[16px] text-primary">psychology</span>
+              <span className={`material-symbols-outlined text-[16px] ${runningAnalysis ? 'text-white' : 'text-primary'}`}>psychology</span>
               <span>Visualizar Análise</span>
-              {pendingJob && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">
-                  a revisar
-                </span>
+              {runningAnalysis ? (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-white font-bold">prévia</span>
+              ) : (
+                pendingJob && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">
+                    a revisar
+                  </span>
+                )
               )}
             </button>
           </div>
         </div>
       </div>
+
+      {isPreviewOpen && <AnalysisPreviewModal projectId={project.id} onClose={() => setIsPreviewOpen(false)} />}
 
       {isAnalysisOpen && analysis && (
         pendingJob ? (

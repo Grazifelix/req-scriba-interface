@@ -303,6 +303,23 @@ export type JobType =
   | 'geracao_criterios'
   | 'auditoria_evidencias';
 
+/** História na prévia da geração (resultado.previa do job): provisória e só leitura, enquanto a IA escreve.
+ * Título e texto vêm montados como os da US gravada ("Como …, quero …, para …." com [A DEFINIR: …]). */
+export interface JobPreviewStory {
+  batch: number;
+  title: string;
+  text: string;
+}
+
+/** Item na prévia da análise das fontes (resultado.previa do job), sem código: a mescla com a análise anterior
+ * pode mudar FN/RN. */
+export interface JobPreviewAnalysisItem {
+  batch: number;
+  type: AnalysisItemType;
+  text: string;
+  complement: string | null;
+}
+
 /** Etapa do pipeline de geração (resultado.etapas do job), atualizada enquanto o job roda. */
 export interface JobStage {
   name: string;
@@ -354,6 +371,10 @@ export interface Job {
   /** Análise de novas fontes: propostas por categoria. */
   categoryCounts: Record<string, number>;
   stages: JobStage[];
+  /** Geração em andamento: histórias que a IA já escreveu, antes da validação e da gravação. */
+  preview: JobPreviewStory[];
+  /** Análise das fontes em andamento: itens que a IA já escreveu, antes da mescla e da gravação. */
+  analysisPreview: JobPreviewAnalysisItem[];
   /** Histórias gravadas sem critérios porque a etapa de critérios falhou para elas. */
   criteriaFailureCount: number;
 }
